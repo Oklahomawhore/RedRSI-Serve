@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RedRSI-Serve — Trustworthy, High-Efficiency, Self-Evolving Multi-Agent RSI for Production LLM Serving</title>
+  <meta name="description" content="RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving (arXiv:2612.18163). Open-source multi-agent control plane, 3-tier hot-swap runtimes, and 8 lossless scenario engine packages." />
+  <link rel="icon" type="image/png" href="./assets/rednote_icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+  <!-- Sticky Navigation -->
+  <header class="site-nav">
+    <div class="nav-inner">
+      <a href="#top" class="brand-link">
+        <img src="./assets/rednote_icon.png" data-fallback-src="../assets/rednote_icon.png" alt="RedNote" />
+        <span>RedRSI-Serve</span>
+        <span class="brand-tag">RAI Studio</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#live" class="live-pill">
+          <span class="pulse-dot"></span>
+          <span class="i18n-en">Live Stream</span>
+          <span class="i18n-zh">进化直播台</span>
+        </a>
+        <a href="#tutorial">
+          <span class="i18n-en">Tutorial</span>
+          <span class="i18n-zh">手把手教程</span>
+        </a>
+        <a href="#engines">
+          <span class="i18n-en">Engines (3+8)</span>
+          <span class="i18n-zh">开源引擎包 (3+8)</span>
+        </a>
+        <a href="#architecture">
+          <span class="i18n-en">Architecture</span>
+          <span class="i18n-zh">论文架构</span>
+        </a>
+        <a href="#benchmarks">
+          <span class="i18n-en">Benchmarks</span>
+          <span class="i18n-zh">实验结果</span>
+        </a>
+        <a href="#citation">
+          <span class="i18n-en">Citation</span>
+          <span class="i18n-zh">引用</span>
+        </a>
+      </nav>
+
+      <div class="nav-actions">
+        <button type="button" id="lang-toggle" class="lang-btn">中文 / EN</button>
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Toggle theme">🌙</button>
+        <a href="https://github.com/redai-studio/RedRSI-Serve" target="_blank" rel="noopener" class="gh-nav-btn">
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+          <span>GitHub</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. Hero Showcase & What's New -->
+  <section id="top" class="hero-section">
+    <div class="container">
+      <div class="hero-eyebrow">
+        <a href="https://arxiv.org/abs/2612.18163" target="_blank" rel="noopener" class="eyebrow-pill arxiv" style="text-decoration:none;">
+          📝 arXiv:2612.18163 · Released 2026-12-11
+        </a>
+        <span class="eyebrow-pill">
+          <span class="i18n-en">⚡ SGLang · vLLM · vLLM-Ascend</span>
+          <span class="i18n-zh">⚡ 原生支持 SGLang · vLLM · vLLM-Ascend</span>
+        </span>
+        <span class="eyebrow-pill">
+          <span class="i18n-en">🛡️ Zero Mandatory Pip Dependencies · Apache-2.0</span>
+          <span class="i18n-zh">🛡️ 控制面零第三方 Pip 依赖 · Apache-2.0 开源</span>
+        </span>
+      </div>
+
+      <div class="hero-title-row">
+        <img src="./assets/rednote_icon.png" data-fallback-src="../assets/rednote_icon.png" alt="RedNote Logo" class="hero-logo" />
+        <h1 class="hero-main-title">RedRSI-Serve</h1>
+      </div>
+
+      <p class="hero-subtitle i18n-en">
+        A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving
+      </p>
+      <p class="hero-subtitle i18n-zh">
+        A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving<br />
+        <span style="font-size:0.9em;font-weight:600;color:var(--text-muted);">面向生产级大模型推理服务的可信、高效率、自进化多智能体 RSI 系统</span>
+      </p>
+
+      <div class="hero-affil">
+        RedRSI Team, RAI Studio · Xiaohongshu Inc.
+      </div>
+
+      <div class="hero-cta-row">
+        <a href="#tutorial" class="btn btn-primary">
+          <span class="i18n-en">🚀 Hands-On Quickstart</span>
+          <span class="i18n-zh">🚀 手把手快速上手</span>
+        </a>
+        <a href="#live" class="btn btn-dark">
+          <span class="pulse-dot"></span>
+          <span class="i18n-en">Live Optimization Observatory</span>
+          <span class="i18n-zh">在线进化轨迹直播台</span>
+        </a>
+        <a href="#engines" class="btn btn-outline">
+          <span class="i18n-en">📦 Open-Source Engines (3+8)</span>
+          <span class="i18n-zh">📦 开源引擎与补丁包 (3+8)</span>
+        </a>
+        <a href="https://arxiv.org/abs/2612.18163" target="_blank" rel="noopener" class="btn btn-outline">
+          📝 arXiv (2612.18163)
+        </a>
+        <a href="https://arxiv.org/pdf/2612.18163" target="_blank" rel="noopener" class="btn btn-outline">
+          <span class="i18n-en">📄 Technical Report PDF</span>
+          <span class="i18n-zh">📄 技术报告 PDF</span>
+        </a>
+        <a href="https://github.com/redai-studio/RedRSI-Serve" target="_blank" rel="noopener" class="btn btn-outline">
+          💻 GitHub Repo
+        </a>
+      </div>
+
+      <!-- 5 Signature Paper Metrics -->
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-value"><span class="accent">4.73×</span> / 4.46×</div>
+          <div class="metric-label i18n-en">Controlled Online &amp; Batch</div>
+          <div class="metric-label i18n-zh">受控在线与高并发 Batch 加速</div>
+          <div class="metric-sub i18n-en">From identical 1.00× out-of-the-box base engines across GPUs &amp; NPUs</div>
+          <div class="metric-sub i18n-zh">相同 5h 预算、完全一致原生 1.00× 起点实测无损提速</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-value"><span class="accent">19.2×</span> <span style="font-size:0.95rem;font-weight:700;">(9.60 QPS)</span></div>
+          <div class="metric-label i18n-en">From-Scratch VLM Evolution</div>
+          <div class="metric-label i18n-zh">16×950DT 从零长程多模态进化</div>
+          <div class="metric-sub i18n-en">0.50 → 9.60 QPS across 23 milestones (3.0× vs. 3.20 QPS Human Expert)</div>
+          <div class="metric-sub i18n-zh">0.50 → 9.60 QPS 自主合成 23 项里程碑（达人类专家 3.0×）</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-value"><span class="accent">-90%</span> <span style="font-size:0.95rem;font-weight:700;">(7.9×)</span></div>
+          <div class="metric-label i18n-en">Trial Verification Latency</div>
+          <div class="metric-label i18n-zh">单轮候选验证耗时压缩</div>
+          <div class="metric-sub i18n-en">188.3s → 23.9s via Tier-1 (~1s), Tier-2 (~10s) hot-swap &amp; IPC cache</div>
+          <div class="metric-sub i18n-zh">188.3s → 23.9s（Tier-1/2 原地热更新 + 常驻 IPC 权重/图缓存）</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-value"><span class="accent">2.5×</span> <span style="font-size:0.95rem;font-weight:700;">(up to 5.8×)</span></div>
+          <div class="metric-label i18n-en">Device Busy &amp; Convergence</div>
+          <div class="metric-label i18n-zh">加速器占空比与收敛提速</div>
+          <div class="metric-sub i18n-en">1.5×–3.9× active accelerator utilization &amp; up to 5.8× faster convergence</div>
+          <div class="metric-sub i18n-zh">有效评测利用率提升 1.5×–3.9×，收敛速度最高达串行 5.8×</div>
+        </div>
+
+        <div class="metric-card">
+          <div class="metric-value"><span class="accent">100%</span> <span style="font-size:0.95rem;font-weight:700;">Lossless</span></div>
+          <div class="metric-label i18n-en">Crash-Free &amp; Δp Fidelity</div>
+          <div class="metric-label i18n-zh">零崩溃与端到端数值无损</div>
+          <div class="metric-sub i18n-en">All edits strictly inside engine sandbox; Δp = 0.0000 / calibrated gate</div>
+          <div class="metric-sub i18n-zh">零越界修改、零未捕获崩溃，两级 Δp 门禁严格保障输出无损</div>
+        </div>
+      </div>
+
+      <!-- Concise What's New Strip -->
+      <div class="news-card">
+        <div class="news-header">
+          <h2 class="news-title">
+            <span>🔥</span>
+            <span class="i18n-en">What's New</span>
+            <span class="i18n-zh">最新动态</span>
+          </h2>
+        </div>
+        <ul class="news-list">
+          <li>
+            <span class="date-tag">2026-12-11</span>
+            <span class="i18n-en">📄 <strong>Technical Report Released on arXiv:</strong> <a href="https://arxiv.org/abs/2612.18163" target="_blank" rel="noopener"><em>RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving</em></a>.</span>
+            <span class="i18n-zh">📄 <strong>技术报告正式上线 arXiv：</strong><a href="https://arxiv.org/abs/2612.18163" target="_blank" rel="noopener"><em>RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving</em></a>。</span>
+          </li>
+          <li>
+            <span class="date-tag">2026-12-11</span>
+            <span class="i18n-en">🚀 <strong>RedRSI-Serve <code>v1.0</code> Open-Sourced:</strong> Released the zero-dependency multi-agent RSI control plane, three-tier hot-swap runtimes (<code>SGLang</code>, <code>vLLM</code>, <code>vLLM-Ascend</code>), and <a href="#engines">8 lossless scenario engine packages</a>.</span>
+            <span class="i18n-zh">🚀 <strong>RedRSI-Serve <code>v1.0</code> 正式开源：</strong>发布零外部依赖多智能体 RSI 控制面、三层热更新基础引擎（<code>SGLang</code> / <code>vLLM</code> / <code>vLLM-Ascend</code>）及 <a href="#engines">8 大场景无损优化引擎包</a>。</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- Teaser Figure -->
+      <div class="figure-frame">
+        <img src="./assets/figures/fig_teaser_overview.png" data-fallback-src="../assets/figures/fig_teaser_overview.png" alt="RedRSI-Serve Overview: Optimization Velocity, Controlled 3-Arm Speedups, and Long-Horizon Ceilings" />
+        <div class="figure-caption i18n-en">
+          <strong>Figure 1 (Technical Report):</strong> End-to-end optimization velocity vs. Direct-Goal, controlled 5-hour 3-arm serving speedups from identical 1.00× base engines, and 16× Ascend 950DT from-scratch long-horizon evolution (19.2×). <em>(Click any figure to zoom)</em>
+        </div>
+        <div class="figure-caption i18n-zh">
+          <strong>图 1（技术报告）：</strong>RedRSI-Serve 优化收敛速率对比、相同 5 小时窗口下受控三臂在线加速比（统一从原生 1.00× 起点出发）以及 16× Ascend 950DT 从零起步长程进化上限（19.2×）。<em>（点击任意图片可放大查看）</em>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. Live & Continuous Optimization Observatory (#live) -->
+  <section id="live" class="section alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">
+          <span class="i18n-en">Live &amp; Continuous Evolution Feed</span>
+          <span class="i18n-zh">在线优化记录 &amp; 持续进化直播台</span>
+        </span>
+        <h2 class="section-title i18n-en">Autonomous Optimization Observatory &amp; Live Trajectory Stream</h2>
+        <h2 class="section-title i18n-zh">自主多智能体进化观测台与实时轨迹直播</h2>
+        <p class="section-desc i18n-en">
+          Inspect commit-by-commit lossless trajectories synthesized by RedRSI-Serve across all 8 heterogeneous GPU and NPU scenarios, replay milestone evolution step-by-step, and follow official live optimization broadcasts from the RedRSI Team.
+        </p>
+        <p class="section-desc i18n-zh">
+          逐笔检视 RedRSI-Serve 在全部 8 大异构 GPU 与昇腾 NPU 场景上自主合成并验收通过的无损优化轨迹，支持一键动态回放里程碑演化过程，并实时同步官方团队发起的在线优化直播流。
+        </p>
+      </div>
+
+      <div class="live-shell">
+        <aside class="run-selector-panel">
+          <div class="panel-subtitle">
+            <span class="i18n-en">Optimization Streams (8)</span>
+            <span class="i18n-zh">进化任务列表 (8)</span>
+            <span id="feed-updated-label" style="font-family:var(--font-mono);font-weight:600;">2026-12-15</span>
+          </div>
+          <div class="run-list-viewport">
+            <div id="run-selector-list"></div>
+          </div>
+          <div id="run-selector-summary" class="run-selector-footer"></div>
+        </aside>
+
+        <div id="observatory-main" class="observatory-main">
+          <!-- Dynamically rendered by app.js -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Hands-On Step-by-Step Tutorial (#tutorial) -->
+  <section id="tutorial" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">
+          <span class="i18n-en">Step-by-Step Onboarding</span>
+          <span class="i18n-zh">零门槛完整启动教程</span>
+        </span>
+        <h2 class="section-title i18n-en">Hands-On Tutorial: Start Optimizing Your Serving Cluster in Minutes</h2>
+        <h2 class="section-title i18n-zh">手把手教程：三分钟上手 RedRSI-Serve 自主推理优化</h2>
+        <p class="section-desc i18n-en">
+          RedRSI-Serve's control plane, scheduler, Terminal TUI, and Web Observatory use <strong>100% Python (&ge;3.9) standard library (zero mandatory <code>pip</code> packages)</strong> and snapshot your pod's engine into an isolated git worktree under <code>./runs/&lt;run-id&gt;/engine</code>—never polluting global <code>site-packages</code>. Choose the workflow that fits you best:
+        </p>
+        <p class="section-desc i18n-zh">
+          RedRSI-Serve 核心控制面、任务调度器、终端 TUI 与网页观测台 <strong>100% 基于 Python (&ge;3.9) 标准库构建（零必选第三方 <code>pip</code> 包）</strong>，自动将 Pod 内引擎快照为独立 Git 工作树（<code>./runs/&lt;run-id&gt;/engine</code>），绝不污染全局 <code>site-packages</code>。请根据你的使用场景选择启动路线：
+        </p>
+      </div>
+
+      <!-- 3 Onboarding Track Tabs -->
+      <div class="tabs-bar" data-tab-group="tutorial-tracks">
+        <button type="button" class="tab-btn active" data-tab-target="track-cli">
+          <span class="i18n-en">🚀 Track 1: Step-by-Step Pod CLI Tutorial (4 Steps + Command Builder)</span>
+          <span class="i18n-zh">🚀 路线一：GPU / NPU Pod 手把手命令行教程（4 步走 + 命令生成器）</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="track-agent">
+          <span class="i18n-en">🤖 Track 2: One-Click via AI Coding Agent (Recommended)</span>
+          <span class="i18n-zh">🤖 路线二：让 AI Coding Agent 一键全自动运行（极力推荐）</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="track-repro">
+          <span class="i18n-en">⚡ Track 3: Deploy Pre-Optimized Patches / Reproduce Paper (No API Key)</span>
+          <span class="i18n-zh">⚡ 路线三：无 API Key 直接部署 8 大优化引擎或复现论文基准</span>
+        </button>
+      </div>
+
+      <!-- Track 1: Full Step-by-Step CLI Tutorial -->
+      <div id="track-cli" class="tab-panel active" data-tab-panel="tutorial-tracks">
+        <div class="step-list">
+          <!-- Step 1 -->
+          <div class="step-card">
+            <div class="step-head">
+              <span class="step-num">1</span>
+              <h3 class="step-title i18n-en">Clone Repository &amp; Run Environment Preflight (<code>doctor</code>)</h3>
+              <h3 class="step-title i18n-zh">克隆仓库并运行一键环境体检（<code>doctor</code>）</h3>
+            </div>
+            <p class="i18n-en" style="margin:0 0 10px;color:var(--text-secondary);font-size:0.91rem;">
+              SSH into your NVIDIA GPU pod (<code>sglang</code> or <code>vllm</code> pre-installed) or Huawei Ascend NPU pod (<code>vllm-ascend</code> pre-installed). <code>./redrsi-serve doctor</code> automatically detects your accelerators, serving Python interpreter (<code>/opt/sglang/bin/python</code>, <code>/opt/vllm/bin/python</code>, CANN Python, or <code>python3</code>), model checkpoint directory, and free disk space. <em>(No GPU right now? Run <code>./redrsi-serve demo --once</code> on your laptop to preview the TUI!)</em>
+            </p>
+            <p class="i18n-zh" style="margin:0 0 10px;color:var(--text-secondary);font-size:0.91rem;">
+              SSH 登录到已安装推理引擎的 NVIDIA GPU Pod（<code>sglang</code> 或 <code>vllm</code>）或华为昇腾 NPU Pod（<code>vllm-ascend</code>）。运行 <code>doctor</code> 会自动探测加速卡型号、推理 Python 环境（<code>/opt/sglang/bin/python</code>、<code>/opt/vllm/bin/python</code>、昇腾 CANN Python 等）、模型权重目录及磁盘空间。<em>（手头暂时无 GPU？在本地笔记本直接运行 <code>./redrsi-serve demo --once --lang zh</code> 即可无卡体验双语看板！）</em>
+            </p>
+            <div class="code-window">
+              <div class="code-header">
+                <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Step 1 · Clone &amp; Preflight Check</span>
+                <button type="button" class="copy-btn">Copy</button>
+              </div>
+              <pre><code>git clone https://github.com/redai-studio/RedRSI-Serve.git redrsi-serve
+cd redrsi-serve
+
+# Checks Python, GPU/NPU, installed engine, model dir, disk space, and prints exact next commands:
+./redrsi-serve doctor --model /path/to/your/local/model
+# (For Chinese checklist add --lang zh; for scripts/AI agents add --json)</code></pre>
+            </div>
+          </div>
+
+          <!-- Step 2 -->
+          <div class="step-card">
+            <div class="step-head">
+              <span class="step-num">2</span>
+              <h3 class="step-title i18n-en">Configure Solver LLM Endpoint (<code>.redrsi.env</code>)</h3>
+              <h3 class="step-title i18n-zh">配置优化智能体调用的大模型 API（<code>.redrsi.env</code>）</h3>
+            </div>
+            <p class="i18n-en" style="margin:0 0 10px;color:var(--text-secondary);font-size:0.91rem;">
+              Point RedRSI-Serve's specialist agents to any OpenAI-compatible <code>/v1/chat/completions</code> endpoint (cloud API or private intranet deployment; local/private IPs automatically bypass HTTP proxies). Pick a preset below:
+            </p>
+            <p class="i18n-zh" style="margin:0 0 10px;color:var(--text-secondary);font-size:0.91rem;">
+              为多智能体工作流配置任意兼容 OpenAI <code>/v1/chat/completions</code> 协议的模型服务（公有云 API 或内网自建模型服务均可；内网与本地地址会自动绕过 HTTP 代理直连）。点击下方预设一键生成配置：
+            </p>
+            <div class="tabs-bar" style="margin-bottom:10px;">
+              <button type="button" class="tab-btn active" data-env-preset="deepseek">
+                <span class="i18n-en">DeepSeek API (Paper Default)</span>
+                <span class="i18n-zh">DeepSeek API（论文默认）</span>
+              </button>
+              <button type="button" class="tab-btn" data-env-preset="openai">
+                <span class="i18n-en">OpenAI / Frontier API</span>
+                <span class="i18n-zh">OpenAI / 前沿云端 API</span>
+              </button>
+              <button type="button" class="tab-btn" data-env-preset="local">
+                <span class="i18n-en">Self-Hosted Local / Intranet vLLM &amp; SGLang</span>
+                <span class="i18n-zh">内网 / 本地自建 vLLM 或 SGLang 接口</span>
+              </button>
+            </div>
+            <div class="code-window">
+              <div class="code-header">
+                <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Step 2 · Configure .redrsi.env &amp; Verify Connectivity</span>
+                <button type="button" class="copy-btn" data-copy-target="env-preset-code">Copy</button>
+              </div>
+              <pre><code id="env-preset-code"></code></pre>
+            </div>
+          </div>
+
+          <!-- Step 3: Interactive Launch Command Builder -->
+          <div class="step-card">
+            <div class="step-head">
+              <span class="step-num">3</span>
+              <h3 class="step-title i18n-en">Interactive Command Builder: Launch Autonomous RSI Optimization</h3>
+              <h3 class="step-title i18n-zh">交互式命令生成器：一行命令启动多智能体自主优化</h3>
+            </div>
+            <p class="i18n-en" style="margin:0 0 8px;color:var(--text-secondary);font-size:0.91rem;">
+              Select your target serving engine, model path, starting baseline, and time budget—copy and run the generated command:
+            </p>
+            <p class="i18n-zh" style="margin:0 0 8px;color:var(--text-secondary);font-size:0.91rem;">
+              选择你的目标推理引擎、本机模型权重路径、基线起点与运行时长，自动生成可直接复制执行的启动命令：
+            </p>
+
+            <div class="builder-grid">
+              <div class="field-group">
+                <label for="cb-engine">
+                  <span class="i18n-en">Serving Engine Backend</span>
+                  <span class="i18n-zh">目标推理引擎</span>
+                </label>
+                <select id="cb-engine">
+                  <option value="auto" data-en="Auto-Detect (SGLang / vLLM)" data-zh="自动探测 (SGLang / vLLM)">Auto-Detect (SGLang / vLLM)</option>
+                  <option value="sglang" data-en="SGLang (NVIDIA GPU)" data-zh="SGLang (NVIDIA GPU)">SGLang (NVIDIA GPU)</option>
+                  <option value="vllm" data-en="vLLM (NVIDIA GPU)" data-zh="vLLM (NVIDIA GPU)">vLLM (NVIDIA GPU)</option>
+                  <option value="vllm-ascend" data-en="vLLM-Ascend (Huawei Ascend NPU)" data-zh="vLLM-Ascend (华为昇腾 NPU)">vLLM-Ascend (Huawei Ascend NPU)</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="cb-model">
+                  <span class="i18n-en">Local Model Checkpoint Path</span>
+                  <span class="i18n-zh">本机模型权重目录路径</span>
+                </label>
+                <input id="cb-model" type="text" value="/workspace/models/Qwen-27B" placeholder="/path/to/your/model" />
+              </div>
+
+              <div class="field-group">
+                <label for="cb-budget">
+                  <span class="i18n-en">Optimization Time Budget</span>
+                  <span class="i18n-zh">优化限时预算</span>
+                </label>
+                <select id="cb-budget">
+                  <option value="30" data-en="30 min (Fast Onboarding Trial)" data-zh="30 分钟（快速上手体验）">30 min (Fast Onboarding Trial)</option>
+                  <option value="300" selected data-en="300 min (5 Hours — Paper Controlled Window)" data-zh="300 分钟（5 小时 — 论文受控评测窗口）">300 min (5 Hours — Paper Controlled Window)</option>
+                  <option value="0" data-en="0 = Continuous Until Roofline / Manual Stop" data-zh="0 = 持续进化直至 Roofline 收敛或手动停止">0 = Continuous Until Roofline / Manual Stop</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="cb-baseline">
+                  <span class="i18n-en">Starting Point</span>
+                  <span class="i18n-zh">起点配置模式</span>
+                </label>
+                <select id="cb-baseline">
+                  <option value="minimal" selected data-en="Out-of-the-Box 1.00× (--minimal-baseline)" data-zh="原生开箱 1.00× 起点 (--minimal-baseline)">Out-of-the-Box 1.00× (--minimal-baseline)</option>
+                  <option value="current" data-en="Optimize From Existing Pod Config" data-zh="基于当前 Pod 已有部署继续优化">Optimize From Existing Pod Config</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label for="cb-mode">
+                  <span class="i18n-en">Execution Mode</span>
+                  <span class="i18n-zh">运行与观测方式</span>
+                </label>
+                <select id="cb-mode">
+                  <option value="daemon" selected data-en="Detached Daemon + Web Observatory (SSH-Safe)" data-zh="后台守护进程 + 网页观测台（断 SSH 不中断）">Detached Daemon + Web Observatory (SSH-Safe)</option>
+                  <option value="fg" data-en="Foreground Interactive Terminal TUI" data-zh="前台交互式终端 TUI 看板">Foreground Interactive Terminal TUI</option>
+                </select>
+              </div>
+
+              <div class="field-group">
+                <label>
+                  <span class="i18n-en">Safety &amp; Fidelity Guarantees</span>
+                  <span class="i18n-zh">安全与精度门禁</span>
+                </label>
+                <input type="text" value="Isolated Git Worktree + E2E Δp Lossless Gate" data-val-en="Isolated Git Worktree + E2E Δp Lossless Gate" data-val-zh="隔离 Git 工作树 + 端到端 Δp 无损门禁" disabled />
+              </div>
+            </div>
+
+            <div class="code-window">
+              <div class="code-header">
+                <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Step 3 · Generated Launch Command</span>
+                <button type="button" class="copy-btn" data-copy-target="cb-output-code">Copy</button>
+              </div>
+              <pre><code id="cb-output-code"></code></pre>
+            </div>
+          </div>
+
+          <!-- Step 4 -->
+          <div class="step-card">
+            <div class="step-head">
+              <span class="step-num">4</span>
+              <h3 class="step-title i18n-en">Monitor Live Progress, Meta-Evolve Workflows &amp; Export Clean Patch</h3>
+              <h3 class="step-title i18n-zh">实时监控加速进度、外环工作流自进化与导出纯净补丁</h3>
+            </div>
+            <div class="split-2">
+              <div class="col-stack">
+                <div class="code-window flex-fill" style="margin:0;">
+                  <div class="code-header">
+                    <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Monitor, Evolve &amp; Export</span>
+                    <button type="button" class="copy-btn">Copy</button>
+                  </div>
+                  <pre style="flex:1;"><code># 1) Watch live Terminal TUI ([L] switches EN/中文, [Q] detaches):
+./redrsi-serve tui
+
+# 2) Open Web Observatory (auto-started on port 8899):
+./redrsi-serve web --port 8899
+
+# 3) Run Outer-Loop trajectory audit &amp; distill scoped Markdown KB:
+./redrsi-serve evolve --run-dir runs/latest
+
+# 4) Export clean unified engine patch or stop daemon cleanly:
+git -C runs/latest/engine diff &gt; my_optimized_engine.patch
+./redrsi-serve stop</code></pre>
+                </div>
+              </div>
+
+              <div class="card-box flex-fill" style="padding:16px 18px;">
+                <div>
+                  <div style="font-size:0.86rem;font-weight:800;margin-bottom:8px;">
+                    <span class="i18n-en">📂 Key Output Files in <code>runs/latest/</code></span>
+                    <span class="i18n-zh">📂 <code>runs/latest/</code> 核心产出说明</span>
+                  </div>
+                  <table class="data-table" style="border:1px solid var(--border-light);border-radius:8px;overflow:hidden;">
+                    <tbody>
+                      <tr>
+                        <td><code>shared_board.json</code></td>
+                        <td class="i18n-en">Live ledger: baseline/best tok/s, accepted commits, Δp fidelity, GPU lock</td>
+                        <td class="i18n-zh">实时状态账本：基线与最优吞吐、已采纳提交列表、Δp 无损校验结果</td>
+                      </tr>
+                      <tr>
+                        <td><code>engine/</code></td>
+                        <td class="i18n-en">Isolated git worktree containing all verified lossless engine edits</td>
+                        <td class="i18n-zh">隔离的引擎 Git 工作树，保存全部经实测验收通过的无损源码修改</td>
+                      </tr>
+                      <tr>
+                        <td><code>deliverable/</code></td>
+                        <td class="i18n-en">Auto-packaged out-of-the-box patch + launch script bundle on clean stop</td>
+                        <td class="i18n-zh">正常停止后自动导出的开箱即用补丁与启动脚本交付包</td>
+                      </tr>
+                      <tr>
+                        <td><code>daemon.log</code></td>
+                        <td class="i18n-en">SJF task scheduler queue, hot-swap tier timings &amp; accept/reject trace</td>
+                        <td class="i18n-zh">SJF 调度队列、三层热更新耗时及每次候选采纳/回滚日志</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="card-footer-note">
+                  <span class="i18n-en">💡 <strong>Air-Gapped Safe:</strong> <code>--engine-src auto</code> snapshots the pod's local engine offline and never modifies global <code>site-packages</code>.</span>
+                  <span class="i18n-zh">💡 <strong>离线与生产安全：</strong><code>--engine-src auto</code> 纯离线快照本机引擎，绝不修改全局 <code>site-packages</code>。</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Track 2: One-Click AI Coding Agent -->
+      <div id="track-agent" class="tab-panel" data-tab-panel="tutorial-tracks">
+        <div class="card-box">
+          <h3 style="margin:0 0 8px;font-size:1.15rem;">
+            <span class="i18n-en">🤖 Paste One Prompt into Claude Code, Codex, Cursor, or Antigravity</span>
+            <span class="i18n-zh">🤖 复制一段提示词给 Claude Code / Codex / Cursor / Antigravity 即可全自动完成</span>
+          </h3>
+          <p class="i18n-en" style="margin:0 0 12px;color:var(--text-secondary);">
+            RedRSI-Serve ships a machine-executable <a href="https://github.com/redai-studio/RedRSI-Serve/blob/main/AGENTS.md" target="_blank" rel="noopener"><code>AGENTS.md</code></a> protocol at the repository root. Paste the prompt below into your coding agent on the target pod—it will run 0-GPU sanity tests, probe hardware via <code>./redrsi-serve doctor --json</code>, ask you only for any missing path/key, launch optimization, and report the structured JSON verdict:
+          </p>
+          <p class="i18n-zh" style="margin:0 0 12px;color:var(--text-secondary);">
+            仓库根目录内置了专为 AI 智能体设计的标准化复现协议 <a href="https://github.com/redai-studio/RedRSI-Serve/blob/main/AGENTS.md" target="_blank" rel="noopener"><code>AGENTS.md</code></a>。将下方提示词直接发给目标机器上的 AI Coding Agent，它会自动完成无卡自检、<code>doctor --json</code> 硬件探测、缺失参数追问、后台优化启动与最终 JSON 验收汇报：
+          </p>
+
+          <div class="code-window i18n-en">
+            <div class="code-header">
+              <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> One-Click Prompt for AI Coding Agents (EN)</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code>Clone https://github.com/redai-studio/RedRSI-Serve.git into ./redrsi-serve, read AGENTS.md, and execute the reproduction protocol:
+1. Run Step 0 (0-GPU unit tests + `./redrsi-serve demo --once`).
+2. Run Step 1 (`./redrsi-serve doctor --json --check-api`) to detect local GPUs/NPUs, serving engine, and `.redrsi.env`.
+3. If GPUs/NPUs are available and ready, run a 30-minute live RSI session from `--minimal-baseline`; if any input (such as MODEL_PATH or OPENAI_API_KEY) is missing, ask me only for the missing fields.
+4. Return the structured JSON verdict from `runs/latest/shared_board.json`.</code></pre>
+          </div>
+
+          <div class="code-window i18n-zh">
+            <div class="code-header">
+              <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> AI Coding Agent 一键启动提示词（中文）</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code>请把 https://github.com/redai-studio/RedRSI-Serve.git 克隆到 ./redrsi-serve，阅读根目录的 AGENTS.md，并严格按协议执行一键启动：
+1. 先跑 Step 0（0-GPU 单元测试 + `./redrsi-serve demo --once --lang zh`）验证控制面正常；
+2. 跑 Step 1（`./redrsi-serve doctor --json --check-api`）自动探测本机 GPU/NPU、推理引擎和 `.redrsi.env`；
+3. 若本机有卡且环境就绪，从 `--minimal-baseline` 启动 30 分钟限时自主优化；如缺少 `MODEL_PATH` 或 `OPENAI_API_KEY`，只向我询问缺失项；
+4. 结束后读取 `runs/latest/shared_board.json`，返回结构化 JSON 验收结果。</code></pre>
+          </div>
+        </div>
+      </div>
+
+      <!-- Track 3: Zero-API-Key Benchmark Reproduction & Direct Scenario Patch Deployment -->
+      <div id="track-repro" class="tab-panel" data-tab-panel="tutorial-tracks">
+        <div class="card-box">
+          <h3 style="margin:0 0 8px;font-size:1.15rem;">
+            <span class="i18n-en">⚡ Reproduce Paper Benchmarks or Deploy Scenario Patches Directly (Zero LLM API Key Required)</span>
+            <span class="i18n-zh">⚡ 无需大模型 API Key：一键复现论文三臂吞吐基准或直接部署预优化引擎</span>
+          </h3>
+          <p class="i18n-en" style="margin:0 0 12px;color:var(--text-secondary);">
+            Want to deploy our already-discovered lossless optimizations in production right away, or verify <code>minimal (T0)</code> vs. <code>vanilla-engine (T1)</code> vs. <code>full patched (T2)</code> speedups under deterministic <code>temperature=0.0</code> parity checks? Run three commands:
+          </p>
+          <p class="i18n-zh" style="margin:0 0 12px;color:var(--text-secondary);">
+            如果你希望直接在线上部署 RedRSI-Serve 已经搜索完毕的无损优化引擎补丁，或在相同硬件上对比 <code>minimal (T0)</code>、<code>vanilla-engine (T1)</code> 与 <code>full (T2)</code> 三档吞吐及端到端贪婪解码一致性，无需任何大模型 API Key，直接执行以下三步：
+          </p>
+          <div class="code-window">
+            <div class="code-header">
+              <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> 3-Way Controlled Ablation &amp; Direct Server Deployment</span>
+              <button type="button" class="copy-btn">Copy</button>
+            </div>
+            <pre><code># 1) List all 8 scenario bundles and their paper-matched (requests / concurrency / ISL / OSL) workloads:
+python3 engines/run_3way_ablation.py --list
+
+# 2) Run controlled 3-way throughput &amp; deterministic lossless parity evaluation:
+python3 engines/run_3way_ablation.py \
+  --scenario sglang-8xH800-Qwen-27B \
+  --model-path /path/to/your/Qwen-27B \
+  --output-json runs/ablation_result.json
+
+# 3) Or install &amp; launch any pre-optimized scenario engine server directly:
+cd engines/releases/sglang-8xH800-Qwen-27B
+bash ./install_engine.sh
+MODEL_PATH=/path/to/your/Qwen-27B bash ./start_server.sh
+python3 ../../verify_lossless.py --endpoint http://127.0.0.1:30000</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Open-Source Engine Artifacts Hub (#engines) -->
+  <section id="engines" class="section alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">
+          <span class="i18n-en">Open-Source Engine Artifacts</span>
+          <span class="i18n-zh">开源引擎产出中心</span>
+        </span>
+        <h2 class="section-title i18n-en">3 RSI-Adapted Hot-Swap Base Runtimes &amp; 8 Lossless Scenario Releases</h2>
+        <h2 class="section-title i18n-zh">3 大面向 RSI 定制的热更新基础引擎 &amp; 8 大场景无损优化发布包</h2>
+        <p class="section-desc i18n-en">
+          Every artifact under <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines" target="_blank" rel="noopener"><code>engines/</code></a> follows strict open-source hygiene: <strong>public upstream base commit + auditable unified <code>*.patch</code> + one-click install/launch scripts + deterministic <code>verify_lossless.py</code></strong>.
+        </p>
+        <p class="section-desc i18n-zh">
+          仓库 <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines" target="_blank" rel="noopener"><code>engines/</code></a> 目录下的全部引擎产出均严格遵循 <strong>“公开版上游引擎起点 + 纯净可审计 <code>*.patch</code> 补丁 + 一键安装启动脚本 + <code>verify_lossless.py</code> 无损校验”</strong> 规范发布。
+        </p>
+      </div>
+
+      <!-- Part A: 3 Hot-Swap Base Runtimes -->
+      <h3 style="margin:0 0 12px;font-size:1.12rem;font-weight:800;">
+        <span class="i18n-en">Part A · RSI-Adapted Three-Tier Hot-Swap Base Engines (<code>engines/hotswap-runtime/</code>)</span>
+        <span class="i18n-zh">第一部分 · 面向 RSI 二次开发的三层热更新基础引擎（<code>engines/hotswap-runtime/</code>）</span>
+      </h3>
+
+      <div class="engines-grid-3">
+        <div class="engine-card">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">sglang-hotswap</span>
+              <span class="speedup-chip">-90% Eval Time</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">Upstream: sgl-project/sglang (v0.4.6+)</span>
+              <span class="meta-chip lossless">CUDA GPU</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">In-place <code>ReqToTokenPool</code> &amp; <code>GraphSharedOutput</code> HBM expansion without process restart</li>
+              <li class="i18n-zh">无需重启进程原地动态扩容 <code>ReqToTokenPool</code> 与 <code>GraphSharedOutput</code> 显存池</li>
+              <li class="i18n-en">Zero-Copy CUDA IPC <code>WeightCache</code> (~0.79s reload) + all-rank ZMQ hot-swap hook</li>
+              <li class="i18n-zh">零拷贝 CUDA IPC 常驻权重缓存（~0.79s 挂载）与全 Rank ZMQ 算子/静态图热替换</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/hotswap-runtime/sglang-hotswap" target="_blank" rel="noopener">📄 Patch &amp; Docs →</a>
+            <code>--backend sglang</code>
+          </div>
+        </div>
+
+        <div class="engine-card">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">vllm-hotswap</span>
+              <span class="speedup-chip">Tier-1/2/3 Live</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">Upstream: vllm-project/vllm (v0.8.5+)</span>
+              <span class="meta-chip lossless">CUDA GPU</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Authenticated <code>/orsi/control</code> collective worker RPC control plane</li>
+              <li class="i18n-zh">带鉴权的 <code>/orsi/control</code> 多 Worker 集合 RPC 热控接口</li>
+              <li class="i18n-en"><code>RSIWorkerExtension</code> idempotent <code>@CustomOp</code> hot-rebind &amp; <code>CUDAGraphWrapper</code> recapture</li>
+              <li class="i18n-zh"><code>RSIWorkerExtension</code> 幂等 <code>@CustomOp</code> 算子热重绑与 <code>CUDAGraphWrapper</code> 局部重捕</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/hotswap-runtime/vllm-hotswap" target="_blank" rel="noopener">📄 Patch &amp; Docs →</a>
+            <code>--backend vllm</code>
+          </div>
+        </div>
+
+        <div class="engine-card">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">vllm-ascend-hotswap</span>
+              <span class="speedup-chip">Ascend NPU</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">Upstream: vllm-ascend (v0.8.5rc1+)</span>
+              <span class="meta-chip lossless">Ascend 910C / 950DT</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">NPU <code>ACLGraphWrapper</code> global graph-pool regeneration (<code>torch_npu</code>) &amp; Triton-Ascend hot-rebind</li>
+              <li class="i18n-zh">昇腾 NPU <code>ACLGraphWrapper</code> 全局静态图池在线重生成与 Triton-Ascend 核函数热替换</li>
+              <li class="i18n-en">Persistent CANN <code>StaticKernel</code> compilation cache cutting NPU cold-boot stalls</li>
+              <li class="i18n-zh">持久化 CANN <code>StaticKernel</code> 编译缓存，大幅消除昇腾图重复编译等待</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/hotswap-runtime/vllm-ascend-hotswap" target="_blank" rel="noopener">📄 Patch &amp; Docs →</a>
+            <code>--backend vllm-ascend</code>
+          </div>
+        </div>
+      </div>
+
+      <!-- Part B: 8 Scenario Optimized Releases -->
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;">
+        <h3 style="margin:0;font-size:1.12rem;font-weight:800;">
+          <span class="i18n-en">Part B · 8 Per-Scenario Lossless Optimized Engine Packages (<code>engines/releases/</code>)</span>
+          <span class="i18n-zh">第二部分 · 8 大异构场景无损优化引擎发布包（<code>engines/releases/</code>）</span>
+        </h3>
+        <div id="engine-filter-bar" class="tabs-bar" style="margin-bottom:0;">
+          <button type="button" class="tab-btn active" data-engine-filter="all" style="padding:5px 12px;font-size:0.8rem;"><span class="i18n-en">All (8)</span><span class="i18n-zh">全部场景 (8)</span></button>
+          <button type="button" class="tab-btn" data-engine-filter="ascend" style="padding:5px 12px;font-size:0.8rem;"><span class="i18n-en">vLLM-Ascend NPU (2)</span><span class="i18n-zh">昇腾 vLLM-Ascend (2)</span></button>
+          <button type="button" class="tab-btn" data-engine-filter="sglang" style="padding:5px 12px;font-size:0.8rem;"><span class="i18n-en">SGLang GPU (5)</span><span class="i18n-zh">SGLang GPU (5)</span></button>
+          <button type="button" class="tab-btn" data-engine-filter="vllm" style="padding:5px 12px;font-size:0.8rem;"><span class="i18n-en">vLLM GPU (1)</span><span class="i18n-zh">vLLM GPU (1)</span></button>
+        </div>
+      </div>
+
+      <div class="engines-grid-2">
+        <!-- 1. 950DT Qwen-VL -->
+        <div class="engine-card featured-engine" data-engine-tags="ascend">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">vllm-ascend-16xAscend950DT-Qwen-VL</span>
+              <span class="speedup-chip">19.2× (0.50→9.60 QPS)</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">16× Ascend 950DT · Qwen-VL (~40K VLM)</span>
+              <span class="meta-chip">vLLM-Ascend v0.32.0rc / v0.34.0rc1</span>
+              <span class="meta-chip lossless">✓ 3.0× vs. Expert · Δp = 0.0000</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Asymmetric <code>12P:4D</code> (<code>6×P2 + 1×D4</code>) disaggregation, TP=2 <code>LightningIndexerV2</code> &amp; prefix-stable Jinja template</li>
+              <li class="i18n-zh">非对称 <code>12P:4D</code>（<code>6×P2 + 1×D4</code>）PD 分离、TP=2 几何切片稀疏 Indexer 与零漂移多轮模板</li>
+              <li class="i18n-en">Lossless <code>MTP=4</code> + 29-bucket <code>StaticKernel</code>, native CANN TND GDN, 2D in-place Triton HC (99% HBM roof) &amp; DDR5 L2 ViT cache</li>
+              <li class="i18n-zh">无损 <code>MTP=4</code> + 29 分桶静态图、CANN TND GDN 核函数、1 字节 ZMQ 占位符与 DDR5 L2 共享 ViT 缓存</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/vllm-ascend-16xAscend950DT-Qwen-VL
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/Qwen-VL bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/vllm-ascend-16xAscend950DT-Qwen-VL" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 2. 8xH800 Qwen-27B SGLang -->
+        <div class="engine-card featured-engine" data-engine-tags="sglang">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">sglang-8xH800-Qwen-27B</span>
+              <span class="speedup-chip">4.73× Online</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">8× NVIDIA H800 · Qwen-27B</span>
+              <span class="meta-chip">SGLang (baa9befa3815)</span>
+              <span class="meta-chip lossless">✓ 1069.6 → 5059.3 tok/s · Δp = 0.0000</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Fuses QSA score scaling into TileLang MQA reduction kernel &amp; restricts sparse mask scan to invalid intervals</li>
+              <li class="i18n-zh">将 QSA 缩放融合进 TileLang MQA 归约核函数并消除切片后冗余连续拷贝与全序列掩码扫描</li>
+              <li class="i18n-en">Hopper SM90a <code>fused_moe</code> tile schedule + <code>TP4×DP2</code> attention routing with multi-step SpecDec CUDA Graphs (latency 19.65s → 4.86s)</li>
+              <li class="i18n-zh">Hopper SM90a <code>fused_moe</code> 分块调优 + <code>TP4×DP2</code> 数据并行注意力与多步投机 CUDA Graph（延迟 19.65s → 4.86s）</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/sglang-8xH800-Qwen-27B
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/Qwen-27B bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/sglang-8xH800-Qwen-27B" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 3. 16xAscend910C DS-V4.1 -->
+        <div class="engine-card" data-engine-tags="ascend">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">vllm-ascend-16xAscend910C-DS-V4.1</span>
+              <span class="speedup-chip">4.46× Batch / 3.01× Online</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">16× Ascend 910C · DS-V4.1 (685B)</span>
+              <span class="meta-chip">vLLM-Ascend (v0.8.5rc1)</span>
+              <span class="meta-chip lossless">✓ Lossless Calibrated Pass</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Scheduler fast-path bypassing multimodal deep-copy on text traffic (+35.3% single-commit speedup)</li>
+              <li class="i18n-zh">调度器纯文本热路径跳过多模态深拷贝分配（单次提交提速 +35.3%）与投机索引张量预分配</li>
+              <li class="i18n-en">Pre-allocated <code>int32</code> MoE routing buffers + HCCS <code>DP4×TP4×EP16</code> AI-Vector (AIV) collective offload</li>
+              <li class="i18n-zh">跨 MoE 层复用预分配 <code>int32</code> 路由缓冲区 + HCCS <code>DP4×TP4×EP16</code> AI-Vector 集合通信卸载</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/vllm-ascend-16xAscend910C-DS-V4.1
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/DS-V4.1 bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/vllm-ascend-16xAscend910C-DS-V4.1" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 4. 8xGPU-HM DS-V4.1 -->
+        <div class="engine-card" data-engine-tags="sglang">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">sglang-8xGPU-HM-DS-V4.1</span>
+              <span class="speedup-chip">4.10× Batch</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">8× GPU-HM · DS-V4.1 (685B)</span>
+              <span class="meta-chip">SGLang (baa9befa3815)</span>
+              <span class="meta-chip lossless">✓ 1125.9 → 4605.9 tok/s · Δp = 0.0000</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Eliminates 61-layer GPU→CPU <code>cu_seqlens_ks[-1].item()</code> stream synchronization stalls in sparse indexer</li>
+              <li class="i18n-zh">消除全部 61 层稀疏 Indexer 中阻塞 CUDA 流的 <code>.item()</code> GPU→CPU 同步停顿</li>
+              <li class="i18n-en">Outer-loop evolved <code>Gen v9.1</code> DP×TP MoE topology + large-batch CUDA Graph capture</li>
+              <li class="i18n-zh">外环自进化 <code>Gen v9.1</code> 拓扑协同与大批量预分配工作区 CUDA Graph 捕获</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/sglang-8xGPU-HM-DS-V4.1
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/DS-V4.1 bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/sglang-8xGPU-HM-DS-V4.1" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 5. 8xH800 Qwen-Next -->
+        <div class="engine-card" data-engine-tags="sglang">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">sglang-8xH800-Qwen-Next</span>
+              <span class="speedup-chip">1.91× Online / 1.79× Batch</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">8× NVIDIA H800 · Qwen-Next</span>
+              <span class="meta-chip">SGLang (baa9befa3815)</span>
+              <span class="meta-chip lossless">✓ 96.3% Dev. Busy · Δp = 0.0000</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Hybrid Gated DeltaNet (GDN) linear-attention &amp; sparse MoE kernel/graph co-tuning on Hopper H800</li>
+              <li class="i18n-zh">针对混合 Gated DeltaNet 线性注意力 MoE 架构的算子融合、分块 Prefill 与多步静态图协同调优</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/sglang-8xH800-Qwen-Next
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/Qwen-Next bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/sglang-8xH800-Qwen-Next" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 6. 8xH20 DS-V4.1 -->
+        <div class="engine-card" data-engine-tags="sglang">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">sglang-8xH20-DS-V4.1</span>
+              <span class="speedup-chip">2.03× Batch / 1.27× Online</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">8× NVIDIA H20 · DS-V4.1 (685B)</span>
+              <span class="meta-chip">SGLang (baa9befa3815)</span>
+              <span class="meta-chip lossless">✓ Compute-Bound Roofline Tuned · Δp = 0.0000</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Hardware-scoped compute-bound H20 sparse MLA indexer &amp; chunked prefill scheduling (504.3 → 1026.1 tok/s batch)</li>
+              <li class="i18n-zh">针对计算受限型 H20 屋顶线特征定制的稀疏 MLA 算子与连续批调度优化（Batch 504.3 → 1026.1 tok/s）</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/sglang-8xH20-DS-V4.1
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/DS-V4.1 bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/sglang-8xH20-DS-V4.1" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 7. 4xH20 Hy4-Flash -->
+        <div class="engine-card" data-engine-tags="sglang">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">sglang-4xH20-Hy4-Flash</span>
+              <span class="speedup-chip">1.44× Batch / 1.32× Online</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">4× NVIDIA H20 · Hy4-Flash</span>
+              <span class="meta-chip">SGLang (baa9befa3815)</span>
+              <span class="meta-chip lossless">✓ vs. 1.00× Direct-Goal · Δp = 0.0000</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Compact sparse MoE kernel fusion, 4-GPU communication overlap, and CUDA Graph decode bucket tuning</li>
+              <li class="i18n-zh">紧凑型稀疏 MoE 算子融合、4 卡通信重叠与 CUDA Graph 分桶调度优化</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/sglang-4xH20-Hy4-Flash
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/Hy4-Flash bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/sglang-4xH20-Hy4-Flash" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+
+        <!-- 8. vLLM 8xH800 Qwen-27B -->
+        <div class="engine-card" data-engine-tags="vllm">
+          <div>
+            <div class="engine-card-top">
+              <span class="engine-pkg-name">vllm-8xH800-Qwen-27B</span>
+              <span class="speedup-chip">1.31× Online</span>
+            </div>
+            <div class="engine-meta-tags">
+              <span class="meta-chip">8× NVIDIA H800 · Qwen-27B</span>
+              <span class="meta-chip">vLLM (v0.8.5 / v0.34.0)</span>
+              <span class="meta-chip lossless">✓ vs. 1.00× Direct-Goal &amp; Sequential</span>
+            </div>
+            <ul class="engine-highlights">
+              <li class="i18n-en">Unlocks 1.31× lossless gain (latency 11.35s → 8.04s) via V1 scheduler &amp; custom op hot-swap where cold-restart baselines stall at 1.00×</li>
+              <li class="i18n-zh">在冷重启基线均卡死于 1.00× 的场景下，通过 V1 调度器与算子原地热替换实现 1.31× 无损提速（延迟 11.35s → 8.04s）</li>
+            </ul>
+          </div>
+          <div class="engine-card-footer">
+            <details class="engine-cmd-details">
+              <summary><span class="i18n-en">⚡ One-Click Deploy Commands</span><span class="i18n-zh">⚡ 一键安装与启动命令</span></summary>
+              <pre style="margin:8px 0 0;padding:8px 10px;background:#0d1321;color:#e2e8f0;border-radius:7px;font-size:0.75rem;overflow-x:auto;"><code>cd engines/releases/vllm-8xH800-Qwen-27B
+bash ./install_engine.sh &amp;&amp; MODEL_PATH=/path/to/Qwen-27B bash ./start_server.sh</code></pre>
+            </details>
+            <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines/releases/vllm-8xH800-Qwen-27B" target="_blank" rel="noopener">engine.patch →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. System Architecture & Paper Deep-Dive (#architecture) -->
+  <section id="architecture" class="section">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">
+          <span class="i18n-en">Paper Structure · §2 Motivation → §3 Workflow → §4 Runtime</span>
+          <span class="i18n-zh">论文核心方法 · §2 四大瓶颈 → §3 双环进化工作流 → §4 协同系统</span>
+        </span>
+        <h2 class="section-title i18n-en">Co-Designing Self-Evolving Multi-Agent Workflows &amp; Hot-Swap Serving Runtimes</h2>
+        <h2 class="section-title i18n-zh">内外双环自进化多智能体工作流与高速热更新推理系统协同设计</h2>
+        <p class="section-desc i18n-en">
+          Every component of RedRSI-Serve directly resolves one of the four systemic bottlenecks that stall existing Infra RSI pipelines in production serving clusters:
+        </p>
+        <p class="section-desc i18n-zh">
+          RedRSI-Serve 的四个核心子系统一一攻克了现有 Infra RSI 方案在生产级推理引擎中面临的四大系统性瓶颈：
+        </p>
+      </div>
+
+      <!-- 4 Bottlenecks -> 4 Solutions -->
+      <div class="co-design-grid">
+        <div class="co-card">
+          <div>
+            <div class="pain-tag"><span class="i18n-en">§2.2 Bottleneck 1</span><span class="i18n-zh">§2.2 瓶颈一</span></div>
+            <h3 class="pain-title i18n-en">Unconstrained Fragile Edits &amp; Silent Drift</h3>
+            <h3 class="pain-title i18n-zh">自由探索越界崩溃与精度静默漂移</h3>
+          </div>
+          <div>
+            <div class="solve-arrow"><span class="i18n-en">↓ §4.1 Zero-Trust Sandbox &amp; Δp Gate</span><span class="i18n-zh">↓ §4.1 零信任引擎沙盒与 Δp 无损门禁</span></div>
+            <p class="solve-desc i18n-en">Role-scoped engine ACLs, async 0.01s CPU compile preflight, and two-level bit-exact / calibrated Δp lossless gate.</p>
+            <p class="solve-desc i18n-zh">角色级引擎内白名单沙盒、后台 CPU 异步编译预检与两级端到端 Δp 无损门禁。</p>
+          </div>
+        </div>
+
+        <div class="co-card">
+          <div>
+            <div class="pain-tag"><span class="i18n-en">§2.2 Bottleneck 2</span><span class="i18n-zh">§2.2 瓶颈二</span></div>
+            <h3 class="pain-title i18n-en">Static Workflows &amp; Amnesiac Search</h3>
+            <h3 class="pain-title i18n-zh">静态工作流僵化与跨轮经验遗忘</h3>
+          </div>
+          <div>
+            <div class="solve-arrow"><span class="i18n-en">↓ §3 Dual-Loop Workflow Evolution</span><span class="i18n-zh">↓ §3 内外双环工作流自进化</span></div>
+            <p class="solve-desc i18n-en">Inner-loop dynamic <code>+Add / -Prune</code> specialist roles + outer-loop Pareto workflow evolution &amp; 3.88× token-efficient scoped KB.</p>
+            <p class="solve-desc i18n-zh">内环随瓶颈迁移在线增删角色 + 外环单调 Pareto 轨迹审计与硬件作用域经验库（节省 3.88× Token）。</p>
+          </div>
+        </div>
+
+        <div class="co-card">
+          <div>
+            <div class="pain-tag"><span class="i18n-en">§2.2 Bottleneck 3</span><span class="i18n-zh">§2.2 瓶颈三</span></div>
+            <h3 class="pain-title i18n-en">Mutual CPU–Accelerator Waiting Bubbles</h3>
+            <h3 class="pain-title i18n-zh">串行闭环 CPU–GPU 双向空等气泡</h3>
+          </div>
+          <div>
+            <div class="solve-arrow"><span class="i18n-en">↓ §4.2 Multi-Agent + SJF Scheduler</span><span class="i18n-zh">↓ §4.2 多智能体并发 + SJF 任务调度</span></div>
+            <p class="solve-desc i18n-en">Concurrent specialist thinking overlapped with back-to-back GPU trials via Shortest-Job-First (SJF) dispatch with linear aging.</p>
+            <p class="solve-desc i18n-zh">多专家流排队期间并发思考，配合带老化机制的 SJF 最短作业优先调度消除双侧气泡。</p>
+          </div>
+        </div>
+
+        <div class="co-card">
+          <div>
+            <div class="pain-tag"><span class="i18n-en">§2.2 Bottleneck 4</span><span class="i18n-zh">§2.2 瓶颈四</span></div>
+            <h3 class="pain-title i18n-en">Minute-Scale Cold Checkpoint Reloads</h3>
+            <h3 class="pain-title i18n-zh">黑盒冷重启带来分钟级权重重载</h3>
+          </div>
+          <div>
+            <div class="solve-arrow"><span class="i18n-en">↓ §4.3 RSI-Adapted 3-Tier Engine</span><span class="i18n-zh">↓ §4.3 面向 RSI 定制的三层热更新引擎</span></div>
+            <p class="solve-desc i18n-en">Tier-1 (~1s) live policy refresh, Tier-2 (~10s) kernel/graph hot-swap, and Tier-3 (~30s) resident IPC weight &amp; compiled-graph cache.</p>
+            <p class="solve-desc i18n-zh">Tier-1 秒级策略热刷新、Tier-2 算子/静态图热切换与 Tier-3 常驻 IPC 权重/编译图缓存重启。</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4 Deep-Dive Interactive Tabs -->
+      <div class="tabs-bar" data-tab-group="arch-deepdive">
+        <button type="button" class="tab-btn active" data-tab-target="arch-overview">
+          <span class="i18n-en">§3.1–§3.4 Dual-Loop Self-Evolving Workflow</span>
+          <span class="i18n-zh">§3 内外双环自进化多智能体工作流</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="arch-hotswap">
+          <span class="i18n-en">§4.3 RSI-Adapted 3-Tier Hot-Swap Engine</span>
+          <span class="i18n-zh">§4.3 面向 RSI 定制的三层热更新引擎</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="arch-sandbox">
+          <span class="i18n-en">§4.1 Lossless Δp Gate &amp; Synthesized Patches</span>
+          <span class="i18n-zh">§4.1 端到端无损门禁与自主合成源码展示</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Dual-Loop Workflow -->
+      <div id="arch-overview" class="tab-panel active" data-tab-panel="arch-deepdive">
+        <div class="figure-frame" style="margin-bottom:18px;">
+          <img src="./assets/figures/fig_system_architecture.png" data-fallback-src="../assets/figures/fig_system_architecture.png" alt="RedRSI-Serve Overall System Pipeline and Dual-Loop Workflow Self-Evolution" />
+          <div class="figure-caption i18n-en">
+            <strong>Figure 3 (Technical Report):</strong> Overall four-subsystem pipeline of RedRSI-Serve paired with inner-loop dynamic specialist adaptation (DeepSeek solver) and outer-loop trajectory meta-evolution (Frontier auditor + Scoped Markdown KB).
+          </div>
+          <div class="figure-caption i18n-zh">
+            <strong>图 3（技术报告）：</strong>RedRSI-Serve 四大核心子系统协同流水线与“内环动态角色增删 + 外环跨轮单调 Pareto 工作流元进化”总体架构。
+          </div>
+        </div>
+
+        <div class="figure-frame" style="margin-bottom:18px;">
+          <img src="./assets/figures/fig_workflow_meta_evolution.png" data-fallback-src="../assets/figures/fig_workflow_meta_evolution.png" alt="Outer-Loop Workflow Meta-Evolution Exp 1 to Exp 9 and Scoped Memory Ablation" />
+          <div class="figure-caption i18n-en">
+            <strong>Figure 12:</strong> Outer-loop workflow meta-evolution (<code>Exp 1 → Gen v9.1</code>, climbing from 1.51× to 4.10× with monotonic Pareto rollback) and 3.88× token reduction from hardware-scoped experience memory.
+          </div>
+          <div class="figure-caption i18n-zh">
+            <strong>图 12：</strong>外环跨代工作流自进化（<code>Exp 1 → Gen v9.1</code>，退化分支自动回滚锚点，无损加速从 1.51× 提升至 4.10×）及硬件作用域 Markdown 经验库带来的 3.88× Token 效率提升。
+          </div>
+        </div>
+
+        <div class="split-2">
+          <div class="card-box flex-fill">
+            <h4 style="margin:0 0 10px;font-size:1rem;">
+              <span class="i18n-en">Generational Outer-Loop Workflow Ledger (8× GPU-HM · DS-V4.1)</span>
+              <span class="i18n-zh">外环跨代工作流自进化里程碑账本（8× GPU-HM · DS-V4.1）</span>
+            </h4>
+            <table class="data-table" style="margin-bottom:12px;">
+              <thead>
+                <tr>
+                  <th><span class="i18n-en">Gen</span><span class="i18n-zh">代数</span></th>
+                  <th class="i18n-en">Workflow Upgrade</th>
+                  <th class="i18n-zh">工作流结构演进</th>
+                  <th><span class="i18n-en">Speedup</span><span class="i18n-zh">加速比</span></th>
+                  <th><span class="i18n-en">Tokens</span><span class="i18n-zh">Token</span></th>
+                  <th><span class="i18n-en">Verdict</span><span class="i18n-zh">Pareto 判定</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>Exp 1</code></td>
+                  <td class="i18n-en">Initial seed workflow (redundant checks)</td>
+                  <td class="i18n-zh">初始种子工作流（受限于重复探测）</td>
+                  <td>1.51×</td>
+                  <td>28.6M</td>
+                  <td>Accept</td>
+                </tr>
+                <tr>
+                  <td><code>Exp 3</code></td>
+                  <td class="i18n-en">Drop <em>Review</em> stage (loses causality)</td>
+                  <td class="i18n-zh">移除 Review 复盘阶段（丢失因果归因）</td>
+                  <td>1.14×</td>
+                  <td>162.2M</td>
+                  <td style="color:var(--brand-red);font-weight:700;">Reject → v1</td>
+                </tr>
+                <tr>
+                  <td><code>Exp 5</code></td>
+                  <td class="i18n-en">Restore <em>Review</em> + stage-cost digest</td>
+                  <td class="i18n-zh">恢复 Review + 注入阶段耗时摘要</td>
+                  <td>1.90×</td>
+                  <td>140.2M</td>
+                  <td style="color:var(--emerald);font-weight:700;">Accept</td>
+                </tr>
+                <tr>
+                  <td><code>Exp 6/8</code></td>
+                  <td class="i18n-en">Overly rigid JSON schema (blocks MoE)</td>
+                  <td class="i18n-zh">过严静态 JSON 模板（阻碍 MoE 算子）</td>
+                  <td>1.80×</td>
+                  <td>98.3M</td>
+                  <td style="color:var(--brand-red);font-weight:700;">Reject → v5</td>
+                </tr>
+                <tr>
+                  <td><code>Exp 7</code></td>
+                  <td class="i18n-en">AST factory index + rank spread (20R)</td>
+                  <td class="i18n-zh">AST 工厂索引 + 跨 Rank 均衡（20 轮）</td>
+                  <td><strong>2.49×</strong></td>
+                  <td><strong>94.4M</strong></td>
+                  <td style="color:var(--emerald);font-weight:700;">Pareto Accept</td>
+                </tr>
+                <tr>
+                  <td><code>Exp 9</code></td>
+                  <td class="i18n-en">Extended 100-round run on promoted <code>v7</code></td>
+                  <td class="i18n-zh">基于晋升版 <code>v7</code> 工作流长程运行 100 轮</td>
+                  <td><strong>4.04×</strong></td>
+                  <td>164.5M</td>
+                  <td style="color:var(--emerald);font-weight:700;">Accept</td>
+                </tr>
+                <tr>
+                  <td><code>Gen v9.1</code></td>
+                  <td class="i18n-en">Macro-before-micro gate + compaction</td>
+                  <td class="i18n-zh">先宏观拓扑后微观算子门禁（零停滞）</td>
+                  <td><strong style="color:var(--brand-red);">4.10×</strong></td>
+                  <td><strong>98.7M</strong></td>
+                  <td style="color:var(--emerald);font-weight:700;">Accept (0% Stall)</td>
+                </tr>
+                <tr>
+                  <td><code>With-KB</code></td>
+                  <td class="i18n-en">Prerequisite-tagged scoped Markdown KB</td>
+                  <td class="i18n-zh">带前置标签的硬件作用域经验库消融</td>
+                  <td>1.66×</td>
+                  <td><strong>37.1M</strong></td>
+                  <td style="color:var(--emerald);font-weight:700;">3.88× Token Eff.</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="card-footer-note">
+              <span class="i18n-en">🛡️ <strong>Monotonic Pareto Anchor:</strong> Any workflow mutation that degrades speedup or explodes token cost automatically reverts to the best verified anchor generation.</span>
+              <span class="i18n-zh">🛡️ <strong>严格单调 Pareto 回滚：</strong>任何导致加速比回退或 Token 开销失控的工作流改写均会自动回退至历史最优锚点代数。</span>
+            </div>
+          </div>
+
+          <div class="card-box flex-fill">
+            <h4 style="margin:0 0 10px;font-size:1rem;">
+              <span class="i18n-en">Core Self-Evolution &amp; Scoped Memory Principles (§3.3–§3.4)</span>
+              <span class="i18n-zh">工作流自进化与硬件作用域经验库三大准则（§3.3–§3.4）</span>
+            </h4>
+            <ul class="takeaway-list" style="margin-bottom:12px;">
+              <li class="takeaway-item">
+                <span class="i18n-en"><strong>1. Inner-Loop Dynamic Role Spawning &amp; Pruning (<code>+Add / -Prune</code>):</strong> As bottlenecks migrate from scheduler stalls to attention/MoE kernels or PD transport, saturated specialist roles are pruned after consecutive zero-gain windows while new domain streams are spawned on demand.</span>
+                <span class="i18n-zh"><strong>1. 内环动态专家增删（<code>+Add / -Prune</code>）：</strong>随着实时 Profiler 瓶颈从调度准入迁移至注意力算子、静态图或 PD 传输，系统自动剪枝连续饱和角色并按需唤醒新兴瓶颈专家流。</span>
+              </li>
+              <li class="takeaway-item">
+                <span class="i18n-en"><strong>2. Atomic Prerequisite-Tagged Rules:</strong> Distilling trajectories into atomic Markdown rules rather than bundled flag transcripts prevents single-knob regressions from masking high-value sub-optimizations (<strong>3.88×</strong> higher token efficiency, <code>144M → 37.1M</code> tokens).</span>
+                <span class="i18n-zh"><strong>2. 原子化带前置条件规则：</strong>将跨轮经验沉淀为带前置条件的原子级 Markdown 规则而非多参数捆绑记录，避免局部参数退化掩盖有效子优化，提升 <strong>3.88×</strong> Token 效率（<code>144M → 37.1M</code>）。</span>
+              </li>
+              <li class="takeaway-item">
+                <span class="i18n-en"><strong>3. Strict Hardware-Roofline Memory Isolation:</strong> Identical kernels invert speedup sign across contrasting rooflines (e.g., quantized sparse indexers accelerate compute-bound <code>H20</code> yet regress on compute-rich <code>GPU-HM</code>), requiring per-architecture KB scoping.</span>
+                <span class="i18n-zh"><strong>3. 严格按硬件屋顶线隔离经验库：</strong>同一算子在不同算力/带宽比硬件上会出现性能符号反转（如稀疏量化 Indexer 在 <code>H20</code> 上显著提速，但在高算力 <code>GPU-HM</code> 上回退），必须按架构隔离检索。</span>
+              </li>
+            </ul>
+            <div class="code-window" style="margin:0 0 12px;">
+              <div class="code-header">
+                <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Trigger Outer-Loop Evolution</span>
+                <button type="button" class="copy-btn">Copy</button>
+              </div>
+              <pre><code>./redrsi-serve evolve --run-dir runs/latest --llm-audit</code></pre>
+            </div>
+            <div class="card-footer-note">
+              <span class="i18n-en">📂 Distilled hardware-scoped rules are written cleanly to <code>skills/&lt;arch&gt;/</code> as human-auditable Markdown.</span>
+              <span class="i18n-zh">📂 提炼出的规则自动按硬件架构写入 <code>skills/&lt;arch&gt;/</code> 目录，纯文本 Markdown 人类可直接审阅复用。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Hot-Swap Engine -->
+      <div id="arch-hotswap" class="tab-panel" data-tab-panel="arch-deepdive">
+        <div class="split-2 equal-cols" style="margin-bottom:18px;">
+          <div class="figure-frame equal-fig">
+            <div class="fig-img-box">
+              <img src="./assets/figures/fig_hotswap_runtime.png" data-fallback-src="../assets/figures/fig_hotswap_runtime.png" alt="RSI-Adapted Serving Engine Three-Tier Hot-Swap Architecture" />
+            </div>
+            <div class="figure-caption i18n-en">
+              <strong>Figure 6:</strong> RSI-adapted serving engine routing candidate edits across Tier-1 (~1s policy refresh), Tier-2 (~10s code &amp; graph swap), and Tier-3 (~30s resident IPC weight &amp; compiled-graph cache).
+            </div>
+            <div class="figure-caption i18n-zh">
+              <strong>图 6：</strong>面向 RSI 定制的三层热更新推理引擎：支持秒级原地热刷新/热切换与常驻 IPC 权重/编译图缓存快速重启。
+            </div>
+          </div>
+
+          <div class="figure-frame equal-fig">
+            <div class="fig-img-box">
+              <img src="./assets/figures/fig_hotswap_breakdown.png" data-fallback-src="../assets/figures/fig_hotswap_breakdown.png" alt="Per-Trial Wall-Clock Verification Latency Breakdown" />
+            </div>
+            <div class="figure-caption i18n-en">
+              <strong>Figure 11:</strong> Empirical verification latency breakdown across execution tiers (compressing mean turnaround from 188.3s to 23.9s, 7.9× faster).
+            </div>
+            <div class="figure-caption i18n-zh">
+              <strong>图 11：</strong>各验证层级实测端到端耗时拆解（平均单轮耗时从 188.3s 降至 23.9s，端到端评测提速 7.9×）。
+            </div>
+          </div>
+        </div>
+
+        <div class="split-2 equal-cols">
+          <div class="card-box flex-fill">
+            <h4 style="margin:0 0 10px;font-size:0.98rem;">
+              <span class="i18n-en">Cross-Engine Hot-Swap &amp; Cache Mechanisms (§4.3)</span>
+              <span class="i18n-zh">三大推理引擎运行时热更新与常驻缓存机制（§4.3）</span>
+            </h4>
+            <ul class="takeaway-list" style="margin-bottom:10px;">
+              <li class="takeaway-item">
+                <span class="i18n-en"><strong>SGLang Hot-Swap:</strong> All-rank ZMQ control hook + in-place <code>ReqToTokenPool</code> &amp; <code>GraphSharedOutput</code> HBM expansion + Zero-Copy CUDA IPC <code>WeightCache</code> (<strong>0.79s</strong> checkpoint re-attach).</span>
+                <span class="i18n-zh"><strong>SGLang 运行时：</strong>全 Rank ZMQ 热控通道 + 原地动态扩容 <code>ReqToTokenPool</code> 显存池 + 零拷贝 CUDA IPC 权重缓存（<strong>0.79s</strong> 瞬时挂载权重）。</span>
+              </li>
+              <li class="takeaway-item">
+                <span class="i18n-en"><strong>vLLM CUDA Hot-Swap:</strong> Token-authenticated <code>/orsi/control</code> collective worker RPC + <code>RSIWorkerExtension</code> idempotent <code>@CustomOp</code> hot-rebind &amp; <code>CUDAGraphWrapper</code> recapture.</span>
+                <span class="i18n-zh"><strong>vLLM CUDA 运行时：</strong>带鉴权 <code>/orsi/control</code> 多 Worker 集合 RPC + 幂等 <code>@CustomOp</code> 算子热重绑与 <code>CUDAGraphWrapper</code> 局部重捕。</span>
+              </li>
+              <li class="takeaway-item">
+                <span class="i18n-en"><strong>vLLM-Ascend NPU Hot-Swap:</strong> NPU <code>ACLGraphWrapper</code> global graph-pool regeneration (<code>torch_npu</code>), Triton-Ascend hot-rebind, and persistent CANN <code>StaticKernel</code> compilation cache.</span>
+                <span class="i18n-zh"><strong>昇腾 vLLM-Ascend 运行时：</strong>NPU <code>ACLGraphWrapper</code> 全局静态图池在线重生成、Triton-Ascend 热替换与 CANN <code>StaticKernel</code> 编译缓存复用。</span>
+              </li>
+            </ul>
+            <div class="card-footer-note">
+              <span class="i18n-en">⚡ All three hot-swap base runtimes are open-sourced under <code>engines/hotswap-runtime/</code>.</span>
+              <span class="i18n-zh">⚡ 三套热更新基础引擎补丁与安装脚本已完整开源于 <code>engines/hotswap-runtime/</code>。</span>
+            </div>
+          </div>
+
+          <div class="card-box flex-fill">
+            <h4 style="margin:0 0 10px;font-size:0.98rem;">
+              <span class="i18n-en">Empirical Verification Turnaround Hierarchy (Appendix B)</span>
+              <span class="i18n-zh">各验证层级端到端实测耗时对照表（论文附录 B）</span>
+            </h4>
+            <table class="data-table" style="margin-bottom:10px;">
+              <thead>
+                <tr>
+                  <th><span class="i18n-en">Verification Tier</span><span class="i18n-zh">验证执行层级</span></th>
+                  <th><span class="i18n-en">Update / Boot</span><span class="i18n-zh">更新 / 启动</span></th>
+                  <th><span class="i18n-en">Median Total</span><span class="i18n-zh">中位总耗时</span></th>
+                  <th><span class="i18n-en">vs. Cold</span><span class="i18n-zh">相对冷重启</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Async CPU Preflight</strong></td>
+                  <td>0.00s (GPU overlap)</td>
+                  <td><strong>0.01s</strong></td>
+                  <td style="color:var(--emerald);font-weight:700;">0s GPU Wait</td>
+                </tr>
+                <tr>
+                  <td><span class="tier-pill t1">Tier-1</span> Policy Hot-Refresh</td>
+                  <td>0.08s</td>
+                  <td><strong>18.31s</strong></td>
+                  <td style="color:var(--brand-red);font-weight:700;">10.3×</td>
+                </tr>
+                <tr>
+                  <td><span class="tier-pill t2">Tier-2</span> Code &amp; Graph Swap</td>
+                  <td>2.14s</td>
+                  <td><strong>24.50s</strong></td>
+                  <td style="color:var(--brand-red);font-weight:700;">7.7×</td>
+                </tr>
+                <tr>
+                  <td><span class="tier-pill t3">Tier-3</span> IPC Cached Restart</td>
+                  <td>31.40s (0.79s IPC)</td>
+                  <td><strong>53.20s</strong></td>
+                  <td style="color:var(--brand-red);font-weight:700;">3.5×</td>
+                </tr>
+                <tr>
+                  <td>Uncached Cold Disk Reload</td>
+                  <td>143.10s</td>
+                  <td>188.31s</td>
+                  <td>1.0×</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="card-footer-note">
+              <span class="i18n-en">⏱️ Paired with Shortest-Job-First (SJF) scheduling with linear aging, Tier-1/2 candidates never stall behind Tier-3 restarts.</span>
+              <span class="i18n-zh">⏱️ 配合带线性老化的 SJF 最短作业优先调度，秒级 Tier-1/2 候选永不被长耗时拓扑重启阻塞。</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 3: Zero-Trust Sandbox & Verbatim Autonomous Patches -->
+      <div id="arch-sandbox" class="tab-panel" data-tab-panel="arch-deepdive">
+        <div class="split-2">
+          <div class="card-box flex-fill">
+            <div>
+              <h4 style="margin:0 0 8px;font-size:1.05rem;">
+                <span class="i18n-en">Two-Level End-to-End Lossless Fidelity Gate (<span class="math-bar">Δp</span>)</span>
+                <span class="i18n-zh">两级端到端无损精度验收门禁（<span class="math-bar">Δp</span>）</span>
+              </h4>
+              <p class="i18n-en" style="font-size:0.89rem;color:var(--text-secondary);margin:0 0 12px;">
+                Before baseline lock, RedRSI-Serve freezes a deterministic golden reference pack (<i>T</i> = 0, top-<i>k</i> log-probabilities + token sequences) and calibrates hardware concurrency noise <i>ε</i><sub>cal</sub> across repeated unmodified sweeps. Every candidate patch must pass:
+              </p>
+              <p class="i18n-zh" style="font-size:0.89rem;color:var(--text-secondary);margin:0 0 12px;">
+                在锁定基线时，RedRSI-Serve 冻结确定性黄金参考输出包（<i>T</i> = 0 贪婪解码 Token 序列与 Top-<i>K</i> 对数概率）并标定原引擎固有硬件并发浮点噪声 <i>ε</i><sub>cal</sub>。任何候选改动必须同时通过：
+              </p>
+              <ul style="font-size:0.87rem;color:var(--text-secondary);padding-left:18px;margin:0 0 14px;">
+                <li class="i18n-en" style="margin-bottom:6px;"><strong>Level-1 Bit-Exact Gate (<span class="math-bar">Δp</span> = 0.0000):</strong> Enforced for all scheduler, batching, memory-pool, routing, and host-side changes—requiring 100% byte-identical output tokens and zero probability drift.</li>
+                <li class="i18n-zh" style="margin-bottom:6px;"><strong>一级比特级无损门禁（<span class="math-bar">Δp</span> = 0.0000）：</strong>针对所有调度策略、内存池、路由与 Host 代码修改，强制要求输出 Token 序列完全一致且概率漂移为零。</li>
+                <li class="i18n-en"><strong>Level-2 Hardware Noise-Floor Gate (<span class="math-bar">Δp</span> &le; <i>ε</i><sub>cal</sub>):</strong> For low-precision fused kernels or parallel reduction-order changes, probability shift is bounded strictly within calibrated native hardware non-determinism; any lossy shortcut triggers instant atomic rollback.</li>
+                <li class="i18n-zh"><strong>二级硬件噪声基线门禁（<span class="math-bar">Δp</span> &le; <i>ε</i><sub>cal</sub>）：</strong>针对融合算子或并行归约顺序变化，严格约束概率偏移不超过原引擎固有硬件噪声上限；任何有损捷径立即触发毫秒级原子回滚。</li>
+              </ul>
+            </div>
+
+            <div class="code-window" style="margin:auto 0 0;">
+              <div class="code-header">
+                <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Appendix F · Autonomous Patch #1 (16× Ascend 910C, +35.3% Single Commit)</span>
+              </div>
+              <pre><code>@classmethod
+def from_request(cls, request: Request, block_ids: tuple[list[int], ...]):
+    <span class="code-comment"># Bottleneck discovered by schedule agent: vLLM deep-copies multimodal</span>
+    <span class="code-comment"># containers per scheduled request, even on pure text traffic.</span>
+    if not request.mm_features:
+        return cls(
+            req_id=request.request_id,
+            prompt_token_ids=request.prompt_token_ids,
+            mm_kwargs=[], mm_hashes=[], mm_positions=[],  <span class="code-comment"># Zero-alloc fast path</span>
+            sampling_params=request.sampling_params,
+            block_ids=block_ids,
+            num_computed_tokens=request.num_computed_tokens,
+            lora_request=request.lora_request,
+        )</code></pre>
+            </div>
+          </div>
+
+          <div class="card-box flex-fill">
+            <div>
+              <h4 style="margin:0 0 10px;font-size:1.05rem;">
+                <span class="i18n-en">Verbatim Autonomous In-Engine Source Patches (Appendix F)</span>
+                <span class="i18n-zh">智能体自主合成并无损验收的引擎内源码实例（附录 F）</span>
+              </h4>
+              <div class="code-window" style="margin-top:0;">
+                <div class="code-header">
+                  <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Appendix F · Autonomous Patch #2 (8× GPU-HM Sparse Indexer, Δp = 0.0000)</span>
+                </div>
+                <pre><code><span class="code-comment"># Bottleneck discovered by kernel_attn agent:</span>
+<span class="code-comment"># Calling cu_seqlens_ks[-1].item() forced a blocking GPU-&gt;CPU stream sync</span>
+<span class="code-comment"># across all 61 transformer layers on every forward step.</span>
+total_sparse_tokens = forward_batch.total_sparse_kv_tokens  <span class="code-comment"># Host-resident</span>
+if total_sparse_tokens == 0:
+    return empty_topk_indices  <span class="code-comment"># Zero device stream synchronization</span>
+
+topk_indices = fast_sparse_indexer_topk(
+    q_idx, k_idx, cu_seqlens_ks,
+    topk=self.index_topk,
+    preallocated_out=self._topk_buf,
+)</code></pre>
+              </div>
+
+              <div class="code-window" style="margin-bottom:0;">
+                <div class="code-header">
+                  <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> Appendix F · Autonomous Patch #3 (Speculative Proposer Buffer Prealloc)</span>
+                </div>
+                <pre><code><span class="code-comment"># Bottleneck discovered by spec_graph agent:</span>
+<span class="code-comment"># Re-allocating token_indices_to_sample on NPU every decode step stalls MTP.</span>
+def __init__(self, max_num_seqs: int, device: torch.device):
+    self._sample_idx_buf = torch.arange(
+        max_num_seqs, device=device, dtype=torch.int32
+    )
+
+def set_inputs_first_pass(self, num_reqs: int) -&gt; torch.Tensor:
+    return self._sample_idx_buf[:num_reqs]  <span class="code-comment"># Zero-alloc bit-exact slice</span></code></pre>
+              </div>
+            </div>
+
+            <div class="card-footer-note" style="display:flex;flex-wrap:wrap;gap:8px;">
+              <span class="meta-chip lossless">✓ 0 Out-of-Bounds Edits</span>
+              <span class="meta-chip lossless">✓ Read-Only Weights &amp; Harness</span>
+              <span class="meta-chip lossless">✓ Instant Atomic Git Rollback</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Experimental Benchmarks (#benchmarks) -->
+  <section id="benchmarks" class="section alt-bg">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-kicker">
+          <span class="i18n-en">Paper §5 Evaluation</span>
+          <span class="i18n-zh">论文 §5 真机评测结果</span>
+        </span>
+        <h2 class="section-title i18n-en">Controlled Multi-Architecture Benchmarks &amp; Long-Horizon Ceilings</h2>
+        <h2 class="section-title i18n-zh">跨架构受控三臂对比评测与长程无损性能上限</h2>
+        <p class="section-desc i18n-en">
+          All controlled arms (<code>Direct-Goal</code>, <code>Sequential</code>, and <code>RedRSI-Serve</code>) are driven autonomously by the identical frozen <code>DeepSeek</code> solver within the same 5-hour budget starting from identical unmodified out-of-the-box base engines (<code>1.00×</code>) with zero cross-method leakage.
+        </p>
+        <p class="section-desc i18n-zh">
+          所有受控对比方法（<code>Direct-Goal</code>、串行 <code>Sequential</code> 与 <code>RedRSI-Serve</code>）均由完全相同的冻结 <code>DeepSeek</code> 内环模型驱动，从完全一致的原生开箱引擎（<code>1.00×</code>）出发在相同 5 小时预算内独立运行，零跨方法信息或运行时泄漏。
+        </p>
+      </div>
+
+      <div class="tabs-bar" data-tab-group="bench-tables">
+        <button type="button" class="tab-btn active" data-tab-target="bench-online">
+          <span class="i18n-en">Table 3 · Controlled 6-Scenario Online Serving (3-Arm)</span>
+          <span class="i18n-zh">表 3 · 六大异构场景受控在线服务三臂对比</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="bench-batch">
+          <span class="i18n-en">Table 4 · High-Concurrency Batch &amp; E2E Δp Fidelity</span>
+          <span class="i18n-zh">表 4 · 高并发 Batch 吞吐泛化与端到端 Δp 精度检验</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab-target="bench-950dt">
+          <span class="i18n-en">Figure 13 · 16× Ascend 950DT 19.2× Five-Stage Evolution</span>
+          <span class="i18n-zh">图 13 · 16× Ascend 950DT 五阶段 19.2× 长程进化全景</span>
+        </button>
+      </div>
+
+      <!-- Bench Tab 1: Online 3-Arm -->
+      <div id="bench-online" class="tab-panel active" data-tab-panel="bench-tables">
+        <div class="card-box" style="overflow-x:auto;margin-bottom:18px;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><span class="i18n-en">Cluster &amp; Model (Base Engine)</span><span class="i18n-zh">集群与模型（基础引擎）</span></th>
+                <th>Direct-Goal</th>
+                <th>Sequential</th>
+                <th><span class="i18n-en">RedRSI-Serve (Ours)</span><span class="i18n-zh">RedRSI-Serve（本文）</span></th>
+                <th><span class="i18n-en">Latency Reduction</span><span class="i18n-zh">响应延迟下降</span></th>
+                <th><span class="i18n-en">Trials / Dev. Busy</span><span class="i18n-zh">探索轮次 / 卡占空比</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>8× H800 · Qwen-27B</strong><br /><span style="font-size:0.77rem;color:var(--text-muted);">SGLang (v0.5.22) · Base 1069.6 tok/s</span></td>
+                <td>2.31× <span style="color:var(--text-muted);font-size:0.76rem;">(3T, 4.6%)</span></td>
+                <td>3.85× <span style="color:var(--text-muted);font-size:0.76rem;">(9T, 24.8%)</span></td>
+                <td class="bar-cell"><strong style="color:var(--brand-red);font-size:1rem;">4.73×</strong> <span style="font-family:var(--font-mono);font-size:0.78rem;">(5059.3 tok/s)</span><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div></td>
+                <td>19.65s → <strong>4.86s</strong></td>
+                <td><strong>36</strong> trials · <strong>38.8%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>16× Ascend 910C · DS-V4.1</strong><br /><span style="font-size:0.77rem;color:var(--text-muted);">vLLM-Ascend (v0.32.0rc1) · Base 85.1 tok/s</span></td>
+                <td>1.00× <span style="color:var(--text-muted);font-size:0.76rem;">(3T, 2.1%)</span></td>
+                <td>2.19× <span style="color:var(--text-muted);font-size:0.76rem;">(11T, 17.1%)</span></td>
+                <td class="bar-cell"><strong style="color:var(--brand-red);font-size:1rem;">2.69×</strong> <span style="font-family:var(--font-mono);font-size:0.78rem;">(228.8 tok/s; 24h: 3.01×)</span><div class="bar-track"><div class="bar-fill" style="width:68%"></div></div></td>
+                <td>49.80s → <strong>27.08s</strong></td>
+                <td><strong>59</strong> trials · <strong>46.8%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>8× H800 · Qwen-Next</strong><br /><span style="font-size:0.77rem;color:var(--text-muted);">SGLang (v0.5.22) · Base 1436.6 tok/s</span></td>
+                <td>1.32× <span style="color:var(--text-muted);font-size:0.76rem;">(3T, 6.0%)</span></td>
+                <td>1.74× <span style="color:var(--text-muted);font-size:0.76rem;">(13T, 31.7%)</span></td>
+                <td class="bar-cell"><strong style="color:var(--brand-red);font-size:1rem;">1.91×</strong> <span style="font-family:var(--font-mono);font-size:0.78rem;">(2742.9 tok/s)</span><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div></td>
+                <td>4.27s → <strong>2.84s</strong></td>
+                <td><strong>96</strong> trials · <strong>96.3%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>4× H20 · Hy4-Flash</strong><br /><span style="font-size:0.77rem;color:var(--text-muted);">SGLang (v0.5.22) · Base 717.8 tok/s</span></td>
+                <td>1.00× <span style="color:var(--text-muted);font-size:0.76rem;">(1T, 0.0%)</span></td>
+                <td>1.15× <span style="color:var(--text-muted);font-size:0.76rem;">(10T, 21.4%)</span></td>
+                <td class="bar-cell"><strong style="color:var(--brand-red);font-size:1rem;">1.32×</strong> <span style="font-family:var(--font-mono);font-size:0.78rem;">(949.2 tok/s)</span><div class="bar-track"><div class="bar-fill" style="width:39%"></div></div></td>
+                <td>16.92s → <strong>11.52s</strong></td>
+                <td><strong>64</strong> trials · <strong>31.5%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>8× H800 · Qwen-27B (vLLM)</strong><br /><span style="font-size:0.77rem;color:var(--text-muted);">vLLM (v0.34.0) · Base 991.1 tok/s</span></td>
+                <td>1.00× <span style="color:var(--text-muted);font-size:0.76rem;">(1T, 0.0%)</span></td>
+                <td>1.00× <span style="color:var(--text-muted);font-size:0.76rem;">(10T, 4.4%)</span></td>
+                <td class="bar-cell"><strong style="color:var(--brand-red);font-size:1rem;">1.31×</strong> <span style="font-family:var(--font-mono);font-size:0.78rem;">(1294.7 tok/s)</span><div class="bar-track"><div class="bar-fill" style="width:38%"></div></div></td>
+                <td>11.35s → <strong>8.04s</strong></td>
+                <td><strong>30</strong> trials · <strong>17.1%</strong></td>
+              </tr>
+              <tr>
+                <td><strong>8× H20 · DS-V4.1</strong><br /><span style="font-size:0.77rem;color:var(--text-muted);">SGLang (v0.5.22) · Base 709.5 tok/s</span></td>
+                <td>1.00× <span style="color:var(--text-muted);font-size:0.76rem;">(3T, 4.8%)</span></td>
+                <td>1.02× <span style="color:var(--text-muted);font-size:0.76rem;">(9T, 22.8%)</span></td>
+                <td class="bar-cell"><strong style="color:var(--brand-red);font-size:1rem;">1.27×</strong> <span style="font-family:var(--font-mono);font-size:0.78rem;">(898.6 tok/s)</span><div class="bar-track"><div class="bar-fill" style="width:36%"></div></div></td>
+                <td>16.40s → <strong>11.62s</strong></td>
+                <td><strong>84</strong> trials · <strong>70.3%</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="figure-frame">
+          <img src="./assets/figures/fig_convergence_6scenarios.png" data-fallback-src="../assets/figures/fig_convergence_6scenarios.png" alt="Controlled 5-Hour Convergence Trajectories Across Six Scenarios" />
+          <div class="figure-caption i18n-en">
+            <strong>Figure 10:</strong> Controlled 5-hour wall-clock convergence trajectories across all six online serving scenarios (RedRSI-Serve vs. Sequential vs. Direct-Goal).
+          </div>
+          <div class="figure-caption i18n-zh">
+            <strong>图 10：</strong>六个异构在线推理场景在受控 5 小时时间窗内的实测收敛轨迹对比（RedRSI-Serve vs. 串行 Sequential vs. Direct-Goal）。
+          </div>
+        </div>
+      </div>
+
+      <!-- Bench Tab 2: High-Concurrency Batch -->
+      <div id="bench-batch" class="tab-panel" data-tab-panel="bench-tables">
+        <div class="card-box" style="overflow-x:auto;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th><span class="i18n-en">Cluster</span><span class="i18n-zh">算力集群</span></th>
+                <th><span class="i18n-en">Model</span><span class="i18n-zh">模型</span></th>
+                <th><span class="i18n-en">Base Engine</span><span class="i18n-zh">基础引擎</span></th>
+                <th><span class="i18n-en">Base (tok/s)</span><span class="i18n-zh">基线吞吐</span></th>
+                <th><span class="i18n-en">Optimized (tok/s)</span><span class="i18n-zh">优化后吞吐</span></th>
+                <th><span class="i18n-en">Batch Speedup</span><span class="i18n-zh">Batch 加速比</span></th>
+                <th><span class="i18n-en">Device Busy</span><span class="i18n-zh">卡占空比</span></th>
+                <th><span class="i18n-en">E2E Fidelity (<span class="math-bar">Δp</span>)</span><span class="i18n-zh">端到端精度 (<span class="math-bar">Δp</span>)</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>16× Ascend 910C</strong></td>
+                <td><code>DS-V4.1</code></td>
+                <td>vLLM-Ascend</td>
+                <td>96.3</td>
+                <td><strong>429.7</strong></td>
+                <td><strong style="color:var(--brand-red);">4.46×</strong></td>
+                <td>45.0%</td>
+                <td><span class="meta-chip lossless">✓ 0.0149 (Calibrated Pass)</span></td>
+              </tr>
+              <tr>
+                <td><strong>8× GPU-HM</strong></td>
+                <td><code>DS-V4.1</code></td>
+                <td>SGLang</td>
+                <td>1125.9</td>
+                <td><strong>4605.9</strong></td>
+                <td><strong style="color:var(--brand-red);">4.10×</strong></td>
+                <td>68.4%</td>
+                <td><span class="meta-chip lossless">✓ 0.0000 (Bit-Exact)</span></td>
+              </tr>
+              <tr>
+                <td><strong>8× NVIDIA H20</strong></td>
+                <td><code>DS-V4.1</code></td>
+                <td>SGLang</td>
+                <td>504.3</td>
+                <td><strong>1026.1</strong></td>
+                <td><strong style="color:var(--brand-red);">2.03×</strong></td>
+                <td>61.2%</td>
+                <td><span class="meta-chip lossless">✓ 0.0000 (Bit-Exact)</span></td>
+              </tr>
+              <tr>
+                <td><strong>8× NVIDIA H800</strong></td>
+                <td><code>Qwen-Next</code></td>
+                <td>SGLang</td>
+                <td>1245.0</td>
+                <td><strong>2229.6</strong></td>
+                <td><strong style="color:var(--brand-red);">1.79×</strong></td>
+                <td>49.0%</td>
+                <td><span class="meta-chip lossless">✓ 0.0000 (Bit-Exact)</span></td>
+              </tr>
+              <tr>
+                <td><strong>16× Ascend 950DT</strong></td>
+                <td><code>Qwen-VL</code></td>
+                <td>vLLM-Ascend</td>
+                <td>1612.1</td>
+                <td><strong>2353.4</strong></td>
+                <td><strong style="color:var(--brand-red);">1.46×</strong></td>
+                <td>62.9%</td>
+                <td><span class="meta-chip lossless">✓ 0.0000 (Bit-Exact)</span></td>
+              </tr>
+              <tr>
+                <td><strong>4× NVIDIA H20</strong></td>
+                <td><code>Hy4-Flash</code></td>
+                <td>SGLang</td>
+                <td>594.9</td>
+                <td><strong>854.4</strong></td>
+                <td><strong style="color:var(--brand-red);">1.44×</strong></td>
+                <td>37.2%</td>
+                <td><span class="meta-chip lossless">✓ 0.0000 (Bit-Exact)</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Bench Tab 3: 950DT Figure -->
+      <div id="bench-950dt" class="tab-panel" data-tab-panel="bench-tables">
+        <div class="figure-frame">
+          <img src="./assets/figures/fig_950dt_long_horizon.png" data-fallback-src="../assets/figures/fig_950dt_long_horizon.png" alt="16x Ascend 950DT Qwen-VL Five-Stage Autonomous Lossless Evolution 0.50 to 9.60 QPS (19.2x)" />
+          <div class="figure-caption i18n-en">
+            <strong>Figure 13:</strong> Full 160-round, 23-milestone autonomous evolution trajectory on 16× Ascend 950DT (<code>Qwen-VL</code> ~40K multimodal context), climbing monotonically from 0.50 QPS bring-up to 9.60 QPS (19.2× total speedup, 3.0× vs. 3.20 QPS Human Expert).
+          </div>
+          <div class="figure-caption i18n-zh">
+            <strong>图 13：</strong>16× Ascend 950DT（<code>Qwen-VL</code> ~40K 多模态长上下文）160 轮 23 个无损里程碑完整演化曲线：从 0.50 QPS 原生跑通单调攀升至 9.60 QPS（19.2× 总加速，达 3.20 QPS 人类专家基线的 3.0×）。
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Citation & License (#citation) -->
+  <section id="citation" class="section">
+    <div class="container">
+      <div class="split-2">
+        <div class="card-box flex-fill">
+          <div>
+            <span class="section-kicker">BibTeX · arXiv:2612.18163</span>
+            <h2 class="section-title" style="font-size:1.5rem;">
+              <span class="i18n-en">Technical Report &amp; Citation</span>
+              <span class="i18n-zh">技术报告与论文引用</span>
+            </h2>
+            <p class="i18n-en" style="color:var(--text-secondary);font-size:0.92rem;margin:0 0 14px;">
+              If you find <strong>RedRSI-Serve</strong>, our three-tier hot-swap serving runtimes, or our open-source scenario optimization patches useful in your research or production deployments, please cite our technical report:
+            </p>
+            <p class="i18n-zh" style="color:var(--text-secondary);font-size:0.92rem;margin:0 0 14px;">
+              如果 <strong>RedRSI-Serve</strong>、三层热更新推理引擎或 8 大场景无损优化补丁对你的科研或生产推理部署有所帮助，欢迎引用我们的技术报告：
+            </p>
+          </div>
+          <div class="card-footer-note" style="display:flex;flex-wrap:wrap;gap:10px;">
+            <a href="https://arxiv.org/abs/2612.18163" target="_blank" rel="noopener" class="btn btn-primary" style="padding:8px 15px;font-size:0.85rem;">📝 arXiv:2612.18163</a>
+            <a href="https://arxiv.org/pdf/2612.18163" target="_blank" rel="noopener" class="btn btn-outline" style="padding:8px 15px;font-size:0.85rem;">📄 arXiv PDF</a>
+            <a href="https://github.com/redai-studio/RedRSI-Serve" target="_blank" rel="noopener" class="btn btn-outline" style="padding:8px 15px;font-size:0.85rem;">⭐ Star on GitHub</a>
+          </div>
+        </div>
+
+        <div class="code-window flex-fill" style="margin:0;">
+          <div class="code-header">
+            <span class="code-title"><span class="win-dots"><i></i><i></i><i></i></span> BibTeX (arXiv:2612.18163)</span>
+            <button type="button" class="copy-btn" data-is-bibtex="true">Copy BibTeX</button>
+          </div>
+          <pre style="flex:1;"><code>@misc{redrsi_serve2026,
+  title         = {RedRSI-Serve: A Trustworthy, High-Efficiency, and Self-Evolving Multi-Agent RSI System for Production LLM Serving},
+  author        = {Juntong Wu and Junyi Chen and Yifei Liu and Rongqian Wang and Xuwei Li and Hao Zeng and Junbin Pan and Siqi Fan and Minghao Li and Liujie Zhang and Xianwei Zhao and Weihang Chen},
+  year          = {2026},
+  eprint        = {2612.18163},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AI},
+  url           = {https://arxiv.org/abs/2612.18163}
+}</code></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <img src="./assets/rednote_icon.png" data-fallback-src="../assets/rednote_icon.png" alt="RedNote" style="width:24px;height:24px;border-radius:6px;" />
+        <span><strong>RedRSI-Serve</strong> · RedRSI Team, RAI Studio, Xiaohongshu Inc. · Licensed under <a href="https://github.com/redai-studio/RedRSI-Serve/blob/main/LICENSE" target="_blank" rel="noopener">Apache-2.0</a></span>
+      </div>
+      <div style="display:flex;gap:16px;flex-wrap:wrap;">
+        <a href="https://arxiv.org/abs/2612.18163" target="_blank" rel="noopener">arXiv:2612.18163</a>
+        <a href="https://github.com/redai-studio/RedRSI-Serve" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/redai-studio/RedRSI-Serve/tree/main/engines" target="_blank" rel="noopener">Open-Source Engines</a>
+        <a href="https://github.com/redai-studio" target="_blank" rel="noopener">RAI Studio (@redai-studio)</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Click-to-Zoom Lightbox -->
+  <div id="img-lightbox" class="lightbox" role="dialog" aria-label="Zoomed figure">
+    <img id="img-lightbox-target" src="" alt="" />
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
