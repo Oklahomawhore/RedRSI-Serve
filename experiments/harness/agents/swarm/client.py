@@ -36,6 +36,18 @@ class Completion:
             kw.pop("tool_choice", None)
         for tool in kw["tools"]:
             properties = tool["function"]["parameters"]["properties"]
+            if tool["function"]["name"] == "plan":
+                properties["tasks"]["items"] = dict(
+                    type="object",
+                    properties={
+                        "target": {"type": "string"},
+                        "brief": {"type": "string"},
+                        "priority": {"type": "integer", "enum": [0, 1, 2]},
+                    },
+                    required=["target", "brief", "priority"],
+                    additionalProperties=False,
+                )
+                properties["cancel"]["items"] = {"type": "string"}
             if "edits" in properties:
                 fields = ("file_path", "symbol_name", "search_code", "replace_code")
                 properties["edits"]["items"] = dict(

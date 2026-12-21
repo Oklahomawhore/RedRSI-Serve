@@ -83,6 +83,8 @@ class Meter:
         self.spent = self.held = self.high_water = 0
         self.attempts = self.settled = self.unknown = 0
         self.pending = {}
+        self.roles = {}
+        self.role_tokens = {}
         self.targets = tuple(checkpoints)
         if (
             any(type(t) is not int or t < 1 for t in self.targets)
@@ -121,6 +123,7 @@ class Meter:
                 cache_hit_pct=round(100 * self.reads / self.covered, 3) if self.covered else None,
                 crossed_targets=[t for t, p in self.points.items() if p["status"] == "crossed"],
                 in_flight=len(self.pending),
+                role_tokens=dict(self.role_tokens),
                 stop_reason=self.reason,
                 valid=(
                     not self.unknown
@@ -243,6 +246,7 @@ class Meter:
             self.attempts += 1
             ticket = self.attempts
             self.pending[ticket] = cap
+            self.roles[ticket] = role
             self.held += cap
             self.high_water = max(self.high_water, self.held + self.spent)
             self._record(
@@ -259,6 +263,7 @@ class Meter:
     def settle(self, ticket, usage, error=""):
         with self.condition:
             reserved = self.pending.pop(ticket)
+            role = self.roles.pop(ticket)
             self.held -= reserved
             self.settled += 1
             previous = self.spent
@@ -276,6 +281,7 @@ class Meter:
                     self._close(error or "missing_usage")
             else:
                 self.spent += actual
+                self.role_tokens[role] = self.role_tokens.get(role,0) + actual
                 if prompt is not None:
                     self.input_tokens += prompt
                     self.output_tokens += output
@@ -301,6 +307,7 @@ class Meter:
             self._record(
                 dict(
                     event="settled",
+                    role=role,
                     ticket=ticket,
                     usage_reported=actual is not None,
                     prompt_tokens=prompt,

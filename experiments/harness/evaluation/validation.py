@@ -33,15 +33,25 @@ def validate_arm(batch, folder, arm, budget):
     events = Counter(e["event"] for e in lines(folder / "events.jsonl"))
     if arm == "G6":
         raw = list(lines(folder / "events.jsonl"))
-        from ..agents.swarm.host import TEAMS
+        from ..agents.swarm.policy import COORDINATOR, OPERATORS
 
-        scouts = {
-            x["actor"] for x in raw if x["event"] == "model_call" and x["actor"].endswith("_scout")
-        }
-        if scouts != {team + "_scout" for team in TEAMS} or not events["tool_end"]:
-            raise RuntimeError("Incomplete Swarm or missing valid tools")
-        if events["stalled"] >= len(TEAMS):
-            raise RuntimeError("All Swarm teams stalled")
+        actors = {x["actor"] for x in raw if x["event"] == "model_call"}
+        if (
+            COORDINATOR not in actors
+            or not actors.intersection(OPERATORS)
+            or not actors.issubset({COORDINATOR, *OPERATORS})
+        ):
+            raise RuntimeError("Incomplete G6 coordinator/operator roster")
+        if (
+            not events["assigned"]
+            or not events["tool_end"]
+            or events["stalled"] >= events["assigned"]
+        ):
+            raise RuntimeError("G6 failed to progress from planning to operator work")
+        if events["submitted"] != events["ticket_closed"]:
+            raise RuntimeError("Missing native G6 verdict")
+        if not all(budget["role_tokens"].get(k) for k in ("coordinator", "worker")):
+            raise RuntimeError("Missing G6 role usage")
     elif arm != "R0":
         expected = 1 if arm in ("G1", "smoke") else 12
         actors = {

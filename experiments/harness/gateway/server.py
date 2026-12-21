@@ -168,7 +168,7 @@ def solver_gateway(env, provider, effort, meter, *, transport=None):
                     )
                 payload = {k: data[k] for k in fields if k in data}
                 role = self.headers.get("X-Frontier-Role", "native")
-                if role not in ("verifier", "aggregator", "worker"):
+                if role not in ("verifier", "aggregator", "worker", "coordinator"):
                     role = "native"
                 attempt = self.headers.get("X-Frontier-Retry", "")
                 result = exchange(

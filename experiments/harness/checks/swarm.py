@@ -1,9 +1,8 @@
-"""Offline conformance check. Real Swarm, local SDK/gateway, scripted answers, no GPU."""
+"""G6 exercise using a tiny source tree, the real inbox, and a CPU-only receipt."""
 
 import concurrent.futures as cf
 import gzip
 import json
-import os
 import secrets
 import shutil
 import tempfile
@@ -11,49 +10,84 @@ import threading
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
-from ..agents.swarm.admission import Admissions, Registry
-from ..agents.swarm.client import Completion
-from ..agents.swarm.team import MODEL, Lane
+from redrsi_serve.governance.contracts import PatchRequest
+
+from ..agents.swarm.admission import Registry, validate_plan
+from ..agents.swarm.host import ResearchPlan, SwarmInbox
+from ..agents.swarm.policy import COORDINATOR, OPERATORS
+from ..config import MODEL
 from ..gateway.meter import Meter
 from ..gateway.server import solver_gateway
 
+OBJECTIVE = """Single CPU protocol exercise only. Assign one operator one task: read operator.py at line 1
+and call submit_patch to replace the redundant multiplication in identity. Require the exact full
+return line including the comment as search_code, and '    return x' as replace_code. No launch changes.
+Request a profile with the initial plan. After an accepted fixture receipt, finish with no new tasks."""
 
-def inbox_check(folder, change):
-    from redrsi_serve.baseline_pack import check_patch
 
-    from ..agents.swarm.host import SwarmInbox
+def exercise(endpoint, folder, marker):
+    submitted = []
+    refreshes = []
 
     def submit(req):
-        check_patch(req)
-        assert req.launch_updates["speculative_config"]["method"] == "mtp"
+        if not isinstance(req, PatchRequest) or req.agent_id not in OPERATORS:
+            raise AssertionError("No native operator request")
+        if (
+            len(req.edits) != 1
+            or req.edits[0].file_path != "operator.py"
+            or req.edits[0].search_code.rstrip() != f"    return x * 1  # {marker}"
+            or req.edits[0].replace_code.rstrip() != "    return x"
+            or req.launch_updates
+        ):
+            raise ValueError(
+                "Use the exact indented return line including its comment and replace it with four spaces followed by return x."
+            )
+        submitted.append(req.req_id)
         result = cf.Future()
-        result.set_result({"accepted": False, "reject_reason": "fixture"})
+        result.set_result(dict(accepted=True, apply_mode="cpu_fixture", git_commit="fixture"))
         return result
 
-    # Exercise the real dispatcher, payload parser and scheduler callback without a live card.
-    host = SwarmInbox.__new__(SwarmInbox)
-    host.arm, host.folder, host.lock = "G6", folder, threading.RLock()
-    host.active = {"decoding_reviewer", "decoding_builder"}
-    host.results = {}
-    host.scheduler, host.board = (
-        SimpleNamespace(submit=submit),
-        SimpleNamespace(current_commit="abc"),
+    def refresh():
+        refreshes.append(True)
+        return "queued"
+
+    board = SimpleNamespace(
+        current_commit="fixture",
+        profiler_report={
+            "source_commit": "fixture",
+            "hotspots": ["identity in operator.py, simulated CPU input"],
+        },
+        snapshot_for_agent=lambda role: dict(current_commit="fixture", current_launch={}, notes=[]),
     )
-
-    def call(op, actor="decoding_reviewer", **kw):
-        return host.dispatch(op, dict(actor=actor, args=kw))
-
-    for actor, base in (("decoding_builder", "abc"), ("decoding_reviewer", "old")):
-        try:
-            call("submit", actor, base=base, **change)
-        except ValueError:
-            continue
-        raise AssertionError("Invalid admission")
-    call("event", kind="session")
-    ticket = call("submit", base="abc", **change)
-    assert call("result", **ticket)["reject_reason"] == "fixture"
+    scheduler = SimpleNamespace(submit=submit, request_profile=refresh)
+    host = SwarmInbox(folder, scheduler, board, arm="G6", endpoint=endpoint)
+    host.active = set(OPERATORS) | {COORDINATOR}
+    source = host.root / "fixture"
+    source.mkdir()
+    (source / "operator.py").write_text(f"def identity(x):\n    return x * 1  # {marker}\n")
+    planner = ResearchPlan(
+        host.dispatch, endpoint, host.cancel_workers, folder, objective=OBJECTIVE
+    )
+    try:
+        for actor, base in ((COORDINATOR, "fixture"), (OPERATORS[0], "obsolete")):
+            try:
+                host.dispatch(actor, "submit", dict(base=base))
+            except ValueError:
+                continue
+            raise AssertionError("Invalid admission")
+        planner.run()
+        if not (
+            len(submitted) == 1
+            and refreshes
+            and planner.finishing
+            and any(r["status"] == "accepted" for r in planner.recent)
+        ):
+            raise RuntimeError("Missing profile request, operator patch or coordinator receipt")
+        print("G6_CPU_RECEIPT_OK", submitted[0])
+    finally:
+        planner.close()
+        shutil.rmtree(host.root)
 
 
 def archive_check(folder):
@@ -70,44 +104,92 @@ def archive_check(folder):
         assert all(a + "/history/traffic.jsonl.gz" in z.namelist() for a in arms)
 
 
+def plan_rules():
+    p = ResearchPlan(None, {}, threading.Event(), ".")
+    p.emit = lambda *a, **kw: None
+    work = [dict(target=f"op{i}", brief="read source", priority=i % 3) for i in range(11)]
+    p.apply(validate_plan(work + [work[0]], [], 11, False, False, "example"))
+    assert len(p.queue) == 11 and p.parallelism == 4 and p.queue[0].priority == 0
+    p.apply(validate_plan([], ["T0001"], 11, False, False, "cancel obsolete"))
+    assert p.parallelism == 11 and len(p.queue) == 10
+    try:
+        validate_plan([], [], 12, False, False, "invalid limit")
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("Accepted 12 workers")
+    registry = Registry()
+    candidate = dict(edits=[], launch_updates={"max_num_seqs": 64})
+    assert registry.admit("a", candidate) and not registry.admit("a", candidate)
+    assert registry.admit("b", candidate)
+
+
 def run(folder):
-    cfg = {
-        "OPENAI_BASE_URL": "https://example.invalid",
-        "OPENAI_MODEL": MODEL,
-        "OPENAI_API_KEY": secrets.token_hex(16),
-    }
+    plan_rules()
+    cfg = dict(
+        OPENAI_BASE_URL="https://example.invalid",
+        OPENAI_MODEL=MODEL,
+        OPENAI_API_KEY=secrets.token_hex(16),
+    )
+    task = dict(target="identity", brief="Read operator.py and remove multiply by one", priority=0)
     change = dict(
-        target_scope="decode",
-        hypothesis="probe",
-        edits=[],
-        launch_updates={"speculative_config": {"method": "mtp", "num_speculative_tokens": 1}},
+        target_scope="identity",
+        hypothesis="remove redundant multiply",
+        launch_updates={},
+        edits=[
+            dict(
+                file_path="operator.py",
+                symbol_name="identity",
+                search_code="    return x * 1  # fixture",
+                replace_code="    return x",
+            )
+        ],
     )
     steps = [
-        ("reserve", dict(topic="mtp")),
-        ("to_builder", dict(evidence="handoff example")),
-        ("request_review", change),
-        ("verdict", dict(approve=False, reason="review example")),
-        ("request_review", change),
-        ("verdict", dict(approve=True, reason="measure")),
-        ("finish", dict(reason="test done")),
-        ("select", dict(index=1, reason="example")),
+        (
+            "plan",
+            dict(
+                tasks=[task],
+                cancel=[],
+                parallelism=4,
+                refresh_profile=True,
+                finish=False,
+                reason="inspect",
+            ),
+        ),
+        ("read", dict(path="operator.py", start=1)),
+        ("submit_patch", change),
+        (
+            "plan",
+            dict(
+                tasks=[],
+                cancel=[],
+                parallelism=4,
+                refresh_profile=False,
+                finish=True,
+                reason="complete",
+            ),
+        ),
     ]
-    calls, events, sent, clients = [], [], [], {}
+    calls = []
 
     def transport(path, body):
         i = len(calls)
         calls.append(body)
         name, params = steps[i]
+        assert name in [t["function"]["name"] for t in body["tools"]]
+        if i == 2:
+            assert (
+                body["messages"][-1]["role"] == "tool"
+                and "# fixture" in body["messages"][-1]["content"]
+            )
+        if i == 3:
+            assert "accepted" in body["messages"][-1]["content"]
         tool = dict(
-            id=f"t{i}",
-            type="function",
-            function=dict(name=name, arguments=json.dumps(params)),
+            id=f"t{i}", type="function", function=dict(name=name, arguments=json.dumps(params))
         )
         msg = dict(
-            role="assistant",
-            content=None,
-            reasoning_content="hidden-sentinel",
-            tool_calls=[tool],
+            role="assistant", content=None, reasoning_content="hidden-sentinel", tool_calls=[tool]
         )
         return dict(
             model=MODEL,
@@ -118,100 +200,20 @@ def run(folder):
             usage=dict(prompt_tokens=70, completion_tokens=30, total_tokens=100),
         )
 
-    def send(actor, op, args):
-        if op == "event":
-            events.append((actor, args))
-        elif op == "status":
-            return dict(current_commit="abc", source=str(folder))
-        elif op == "submit":
-            assert actor.endswith("_reviewer") and args["base"] == "abc"
-            sent.append(args)
-            return dict(id="receipt")
-        elif op == "result":
-            assert args["id"] == "receipt"
-            return dict(accepted=False, reject_reason="fixture")
-        elif op != "share":
-            raise AssertionError(op)
-        return True
-
-    def client(actor, role):
-        if actor not in clients:
-            clients[actor] = SimpleNamespace(
-                chat=SimpleNamespace(completions=Completion(actor, role, env))
-            )
-        return clients[actor]
-
-    meter = Meter(2000000, folder)
-    registry = Registry()
-    with (
-        solver_gateway(cfg, "swarm", "high", meter, transport=transport) as env,
-        patch.dict(os.environ, env),
-    ):
-        admissions = Admissions(send, client, window=0)
-        worker = threading.Thread(target=admissions.run, daemon=True)
-        worker.start()
-        try:
-            lane = Lane("decoding", send, registry, admissions, client)
-            lane.run()
-            assert lane.finished and sent == [dict(change, base="abc")], events
-            assert not registry.take("abc", "MTP", "attention")
-            assert not registry.admit("abc", dict(change, hypothesis="reworded"))
-            assert registry.admit("def", change)
-            tasks = [
-                (a + "_reviewer", dict(change, base="abc", target_scope=a), cf.Future())
-                for a in ("attention", "scheduling")
-            ]
-            admissions.serve_batch(tasks)
-            assert tasks[0][2].result()["deferred"] and tasks[1][2].result()["id"] == "receipt"
-            (folder / "sample.py").write_text("x = 1\n" * 10)
-            steps.extend(
-                [("reserve", dict(topic="new_target"))]
-                + [("read", dict(path="sample.py", start=n, count=1)) for n in range(1, 9)]
-                + [
-                    ("to_scout", dict(reason="fixture blocker")),
-                    ("finish", dict(reason="done")),
-                ]
-            )
-            auto = Lane("attention", send, registry, admissions, client)
-            auto.run()
-            assert auto.finished
-            assert any(
-                a == "attention_scout" and e["kind"] == "automatic_handoff" for a, e in events
-            )
-            assert "sample.py" in calls[-2]["messages"][0]["content"]
-            assert len(sent) == 2
-            assert sent[-1]["target_scope"] == "scheduling"
-        finally:
-            admissions.end.set()
-            worker.join(timeout=2)
-            for c in clients.values():
-                c.chat.completions.client.close()
+    meter = Meter(300000, folder)
+    with solver_gateway(cfg, "swarm", "high", meter, transport=transport) as env:
+        exercise(env, folder, "fixture")
     budget = meter.finish()
-    assert budget["charged_tokens"] == len(steps) * 100 and budget["valid"]
-    (folder / "budget.json").write_text(json.dumps(budget))
-    assert len(calls) == len(steps)
-    assert "handoff example" in calls[2]["messages"][0]["content"]
-    assert "review example" in calls[4]["messages"][0]["content"]
-    assert "speculative_config" in calls[5]["messages"][0]["content"]
-    assert "fixture" in calls[6]["messages"][0]["content"]
-    assert all(
-        not set(m).intersection({"sender", "tool_name"}) for c in calls for m in c["messages"]
-    )
-    assert [a for a, e in events if e["kind"] == "received" and a.startswith("decoding_")] == [
-        "decoding_" + s for s in ("scout", "builder", "reviewer", "builder", "reviewer", "scout")
-    ]
-    with gzip.open(folder / "history/traffic.jsonl.gz", "rt", encoding="utf8") as f:
+    assert len(calls) == 4 and budget["role_tokens"] == {"coordinator": 200, "worker": 200}
+    with gzip.open(folder / "history/traffic.jsonl.gz", "rt") as f:
         traffic = f.read()
-    assert "hidden-sentinel" not in traffic and cfg["OPENAI_API_KEY"] not in traffic
-    assert len(traffic.splitlines()) == 2 * len(steps)
-    assert "selector" in traffic and "decoding_reviewer" in traffic
-    inbox_check(folder, change)
+    assert "hidden-sentinel" not in traffic and len(traffic.splitlines()) == 8
     archive_check(folder)
-    print("SWARM_OFFLINE_OK", "handoff review retry MTP receipt dedup selector history")
+    print("SWARM_OFFLINE_OK planning, dispatch, PatchRequest, receipt, accounting, archive")
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "G6"
-        path.mkdir()
-        run(path)
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp) / "G6"
+        folder.mkdir()
+        run(folder)

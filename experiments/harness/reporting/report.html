@@ -12,7 +12,7 @@
 <small>冻结摘要　<code>{{BASELINE}}</code></small></section>
 <section><h2>实验分组</h2><div class="scroll"><table><thead><tr><th>组别</th><th>执行框架</th><th>组织与协作</th></tr></thead><tbody>
 <tr><td>R0</td><td>RedRSI</td><td>原生动态调度</td></tr><tr><td>E12</td><td>FreeHand</td><td>12 名专家，四类分工，共享黑板</td></tr>
-<tr><td>G1</td><td>FreeHand</td><td>单 Agent 自主探索</td></tr><tr><td>G6</td><td>OpenAI Swarm</td><td>四条并行会话，各有调查、实现、评审角色，另设择优</td></tr></tbody></table></div>
+<tr><td>G1</td><td>FreeHand</td><td>单 Agent 自主探索</td></tr><tr><td>G6</td><td>OpenAI Swarm</td><td>1 名总控规划研究，最多 11 名算子 Agent 开发，原生调度器评测</td></tr></tbody></table></div>
 <small>FreeHand 6c7f58f　·　OpenAI Swarm 6af0b4c　·　评审和择优纳入组内计量。四组的框架和组织方式同时变化，组间差异不能单独归因于其中一项。</small></section>
 <section><h2>正式结果与共同检查点</h2><p>本页支持离线读取本批次的 <code>results.zip</code> 或 <code>ablation_result.json</code>。所有数据在浏览器内处理。请勿选择对话归档。</p>
 <label for="importer">载入实验结果</label><input hidden id="importer" type="file" accept=".zip,.json"><button onclick="print()">打印 / 保存 PDF</button><div id="state">等待正式搜索与独立复测产物。尚无可排名数据。</div><div id="data"></div></section>

@@ -77,6 +77,7 @@ class CentralGPUScheduler:
         self._hot_evals_since_cold = 99
         self._gpu_mutex = threading.Lock()
         self._stop_ev = threading.Event()
+        self._profile_requested = threading.Event()
         self._gpu_thread = threading.Thread(target=self._supervise_gpu_consumer, name="accel-scheduler", daemon=True)
         self._active_item = None
         self.max_pending_requests = 64
@@ -169,7 +170,19 @@ class CentralGPUScheduler:
                                  'since': old.get('since', time.monotonic()),
                                  'coalesced_accepts': old.get('coalesced_accepts', 0)+1}
 
+    def request_profile(self):
+        """Signal the GPU thread. Never sample concurrently with a benchmark."""
+        if self._stop_ev.is_set() or getattr(self.engine, "skip_runtime_profiling", False):
+            return "disabled"
+        self._profile_requested.set()
+        return "queued"
+
     def _maybe_profile(self):
+        if self._profile_requested.is_set():
+            self._profile_requested.clear()
+            if self._pending_profile is None:
+                self._pending_profile = dict(state="pending", source_commit=self.board.current_commit,
+                                             since=time.monotonic(), coalesced_accepts=0)
         if getattr(self.engine, "skip_runtime_profiling", False) or getattr(self.team_mgr_ref, "agent_mode", "parallel") == "direct":
             self._pending_profile = None
             return

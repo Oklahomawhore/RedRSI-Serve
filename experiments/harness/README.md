@@ -4,7 +4,7 @@
 
 ## 小额真实 API 验证
 
-[DeepSeek CPU Notebook](../../notebooks/deepseek_cpu.ipynb) 使用 Colab 机密 `DEEPSEEK_API_KEY` 和临时随机标记。每次完整执行最多发出 5 次付费模型请求。R0 解析原生提案，官方 FreeHand 用 Bash 读取临时文件，Swarm 将读取结果交给审核角色。脚本按实际 usage 结算。实测代码位于 [checks/live_api.py](checks/live_api.py)。
+[DeepSeek CPU Notebook](../../notebooks/deepseek_cpu.ipynb) 使用 Colab 机密 `DEEPSEEK_API_KEY` 和临时随机标记。每次完整执行最多发出 11 次付费模型请求。R0 解析原生提案，官方 FreeHand 用 Bash 读取临时文件，G6 总控申请采样并派单，算子读取临时源码后提交原生 PatchRequest，总控核对 CPU 模拟回执并结束。脚本按实际 usage 结算。实测代码位于 [checks/live_api.py](checks/live_api.py)。
 
 仅在需要真实服务验证时运行。此步骤不加载引擎或权重，也不替代 L4 预跑。首次授权超时且尚未发起请求时可重跑第二单元。如果已经产生记录，先用第三单元保存归档。每次独立实测使用新工作目录。
 
@@ -58,7 +58,9 @@ report = run.retest()
 | R0 | [原生调度](../../redrsi_serve/orchestration/scheduler.py) | 动态团队、原生工作流 |
 | E12 | [FreeHand 团队](agents/freehand/team.py) | 调度、模型层、注意力和图执行各 3 名专家，共享黑板 |
 | G1 | 同一 FreeHand 适配器 | 单会话 |
-| G6 | [Swarm 团队](agents/swarm/team.py) | 4 条调查、实现、评审链路。[admission.py](agents/swarm/admission.py) 负责查重及竞争时的择优 |
+| G6 | [Swarm 团队](agents/swarm/team.py) | [总控](agents/swarm/host.py) 按事件规划研究，初始并发最多 4 名算子，最多扩到 11 名。[admission.py](agents/swarm/admission.py) 校验计划并去重 |
+
+总控接收当前版本的运行状态、最近的 Profiling 证据、任务和回执，使用 plan 工具批量分配任务、取消、调整并发、申请采样或结束。采样申请由原生 GPU 线程合并，在评测窗口外执行。总控预算目标为组内 10%，队列不足时可共享余量。budget.json 的 role_tokens 记录实际用量。算子可提交启动配置或源码编辑，拒绝后允许基于回执修正一次。新版本会取消旧任务，已提交票据继续等待原生裁决。只有原生调度器能采纳或回滚。没有常驻审核者或择优角色。
 
 G6 的调度代码直接调用 [OpenAI Swarm](https://github.com/openai/swarm/tree/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22)，仅提供限定工具。上游代码及 MIT 许可证在 vendor 下。[FreeHand](https://github.com/microsoft/FreeHand/tree/6c7f58f374badb8b1636b99f519088097da3039f) 需要 Bash，使用独立低权限 CLI。vLLM 仍由原生引擎管理服务生命周期。修改分工只看 agents，修改模型协议只看 gateway，增加报表字段只看 reporting。禁止使 redrsi_serve 反向导入实验模块。
 

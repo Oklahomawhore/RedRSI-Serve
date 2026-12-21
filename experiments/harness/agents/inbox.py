@@ -135,6 +135,7 @@ class Inbox:
             return {
                 k: report.get(k)
                 for k in (
+                    "source_commit",
                     "sample",
                     "hotspots",
                     "stage_waterfall",

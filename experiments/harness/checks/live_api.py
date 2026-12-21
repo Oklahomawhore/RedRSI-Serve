@@ -5,18 +5,14 @@ import json
 import secrets
 import tempfile
 from pathlib import Path
-from types import SimpleNamespace
 
 from redrsi_serve.orchestration.llm_client import OpenAICompatibleLLMClient
 
 from ..agents.freehand.client import launch
-from ..agents.swarm.client import Completion
 from ..config import MODEL
 from ..gateway.meter import BudgetStop, Meter
 from ..gateway.server import solver_gateway
 from ..history import record
-from ..vendor.swarm import Agent, Swarm
-from ..vendor.swarm.types import Result
 
 
 class SmokeMeter(Meter):
@@ -80,57 +76,15 @@ def freehand(endpoint, folder, marker):
 
 
 def swarm(endpoint, folder, marker):
-    accepted = []
+    from .swarm import exercise
 
-    def confirm(receipt: str):
-        """Confirm the exact code from the last tool output."""
-        accepted.append(receipt)
-        return "recorded"
-
-    reviewer = Agent(
-        name="reviewer",
-        model=MODEL,
-        functions=[confirm],
-        instructions="Call confirm once with the exact code returned by inspect_receipt.",
-    )
-
-    def inspect_receipt():
-        """Read the receipt code and hand off to the reviewer."""
-        return Result(value=marker, agent=reviewer)
-
-    active = Agent(
-        name="scout",
-        model=MODEL,
-        functions=[inspect_receipt],
-        instructions="Call inspect_receipt once to obtain a code and transfer control.",
-    )
-    messages = [
-        {
-            "role": "user",
-            "content": "Inspect the receipt and have the reviewer confirm its code via tools.",
-        }
-    ]
-    for actor, role in (("scout", "worker"), ("reviewer", "verifier")):
-        if active.name != actor:
-            raise RuntimeError("Swarm handoff failed")
-        adapter = Completion(actor, role, endpoint)
-        try:
-            response = Swarm(client=SimpleNamespace(chat=SimpleNamespace(completions=adapter))).run(
-                agent=active, messages=messages, max_turns=1
-            )
-        finally:
-            adapter.client.close()
-        messages.extend(response.messages)
-        active = response.agent
-        record(folder, "sessions", "turn", actor=actor, messages=response.messages)
-    if accepted != [marker]:
-        raise ValueError("Swarm reviewer receipt mismatch")
+    exercise(endpoint, folder, marker)
 
 
 def run(key, root, providers=("r0", "freehand", "swarm")):
     if not key:
         raise ValueError("DeepSeek credential required")
-    tasks = {"r0": (native, 1), "freehand": (freehand, 2), "swarm": (swarm, 2)}
+    tasks = {"r0": (native, 1), "freehand": (freehand, 2), "swarm": (swarm, 8)}
     service = dict(
         OPENAI_MODEL=MODEL, OPENAI_API_KEY=key, OPENAI_BASE_URL="https://api.deepseek.com"
     )
@@ -158,7 +112,7 @@ def run(key, root, providers=("r0", "freehand", "swarm")):
                 and len(rows) == budget["settled_attempts"]
                 and not any(r["dsml"] or r["blank"] or r["finish"] == "length" for r in rows)
                 and calls == sum(r["tool_calls"] for r in rows)
-                and calls >= {"r0": 0, "freehand": 1, "swarm": 2}[name]
+                and calls >= {"r0": 0, "freehand": 1, "swarm": 4}[name]
             )
             report[name] = dict(
                 passed=passed,
@@ -168,6 +122,7 @@ def run(key, root, providers=("r0", "freehand", "swarm")):
                 finish=[r["finish"] for r in rows],
                 dsml=sum(r["dsml"] for r in rows),
                 missing=budget["missing_usage"],
+                role_tokens=budget["role_tokens"],
                 tokens=budget["charged_tokens"] if not budget["missing_usage"] else None,
             )
             (Path(root) / "report.json").write_text(json.dumps(report, indent=2))
