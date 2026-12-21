@@ -1,1 +1,1 @@
-freehand-ai @ git+https://github.com/microsoft/FreeHand.git@6c7f58f374badb8b1636b99f519088097da3039f
+freehand-ai @ https://codeload.github.com/microsoft/FreeHand/tar.gz/6c7f58f374badb8b1636b99f519088097da3039f

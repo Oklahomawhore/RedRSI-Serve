@@ -12,7 +12,7 @@
 
 准备一张独占的 NVIDIA L4、Linux、Python 3.11 及以上版本、Git 和匹配本机 CUDA 的 vLLM 0.19.1。实验需要独立可丢弃的运行环境。宿主须有权限为每个 FreeHand 会话分配临时 UID。不要在共享生产机上以 root 运行模型生成的代码。运行目录不要放在源码树里。一个控制器进程同时只运行一组，避免环境和 GPU 冲突。
 
-在仓库根目录安装依赖。FreeHand 复用控制器的 Python。用 pip 的 --target 将依赖放在单独目录，仅为 CLI 子进程设置模块搜索路径。临时用户需要对这个目录和解释器有读取、遍历权限，不能有写权限。每次更换版本时选择空目录。
+在仓库根目录安装依赖。FreeHand 复用控制器的 Python。Colab 先用 --no-deps 安装固定版 FreeHand，再根据包元数据补齐缺失项，复用现有依赖版本。下面的独立 Linux 命令用 --target 安装完整依赖。两种方式都只为 CLI 子进程设置模块搜索路径。临时用户需要对这个目录和解释器有读取、遍历权限，不能有写权限。每次更换版本时选择空目录。
 
 ```bash
 python -m pip install -r experiments/harness/requirements.txt
