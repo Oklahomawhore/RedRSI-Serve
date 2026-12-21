@@ -170,6 +170,10 @@ class EngineProfilingMixin:
                     'full_workload_observation':workload_observation}
             try:
                 self._vllm_control('profile_start',profile_prefix=profile_prefix)
+                report['sample'] = {
+                    'started_ts': time.time(), 'input_lengths': [len(x[:512]) for x in self.golden_probe_inputs[:4]],
+                    'requests': min(4, len(self.golden_probe_inputs)), 'max_output_tokens': 8,
+                    'scope': 'Short diagnostic only. Device events may overlap. Never divide by full batch time or infer CPU share.'}
                 with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
                     list(pool.map(lambda ids:self._infer_one(input_ids=ids[:512],max_new_tokens=8,timeout=90),
                                   self.golden_probe_inputs[:4]))
@@ -177,6 +181,8 @@ class EngineProfilingMixin:
                 report['profile_error']=f'{type(exc).__name__}: {exc}'
             finally:
                 try:
+                    if 'sample' in report:
+                        report['sample']['ended_ts'] = time.time()
                     self._vllm_control('profile_stop',timeout=120)
                 except Exception as exc:
                     report['profile_stop_error']=f'{type(exc).__name__}: {exc}'

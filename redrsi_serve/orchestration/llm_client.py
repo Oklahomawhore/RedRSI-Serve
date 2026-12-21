@@ -70,7 +70,8 @@ class OpenAICompatibleLLMClient:
         api_key: Optional[str] = None,
         model: Optional[str] = None,
     ) -> None:
-        load_dotenv_if_present()
+        if not (api_base and api_key and model):
+            load_dotenv_if_present()
         self.api_base = (
             api_base
             or (os.environ.get("REDRSI_LLM_API_BASE") or os.environ.get("OPENAI_BASE_URL") or os.environ.get("ORSI_LLM_API_BASE"))
@@ -145,6 +146,9 @@ class OpenAICompatibleLLMClient:
         for retry in range(3):
             req = urllib.request.Request(f"{self.api_base}/chat/completions", data=json.dumps(payload).encode(),
                 headers={"Content-Type":"application/json", "Authorization":f"Bearer {self.api_key}"})
+            if self.api_base.startswith("http://127.0.0.1:"):
+                req.add_header("X-RSI-Actor", re.sub(r"[^a-zA-Z0-9_-]", "_", agent_id or "native")[:90])
+                req.add_header("X-Frontier-Retry", str(retry))
             try:
                 with self._llm_sem:
                     with opener.open(req, timeout=timeout) as response:
@@ -343,4 +347,3 @@ def _extract_json_dict(raw: str) -> Dict[str, Any]:
         return {"action": "tool", "tool": inv_name, "args": params}
 
     raise ValueError(f"LLM output did not contain valid workflow JSON object: {cleaned[:240]!r}")
-

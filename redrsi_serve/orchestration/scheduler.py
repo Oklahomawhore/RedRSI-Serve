@@ -89,7 +89,7 @@ class CentralGPUScheduler:
         self._service_costs = {}
         self._last_dispatch_finished = time.monotonic()
         self._scheduler_error = ''
-        self._journal_lock = threading.Lock()
+        self._journal_lock = threading.RLock()
         self._idle_started = None
         self._no_ready_total_sec = 0.0
         self.engine.eval_phase_callback = self._publish_eval_phase
@@ -110,6 +110,13 @@ class CentralGPUScheduler:
                    'cold': max(60.0, float(getattr(self.engine, 'baseline_startup_sec', 120) or 120)) + 30.0}
         return self._service_costs.get(key, default[key])
 
+    def _append_journal(self, name, row):
+        with self._journal_lock:
+            if self._stop_ev.is_set():
+                return
+            with (self.board.run_dir / name).open("a", encoding="utf-8") as log:
+                log.write(json.dumps(row) + "\n")
+
     def _event(self, event, item=None, **extra):
         if self._stop_ev.is_set():
             return
@@ -118,8 +125,7 @@ class CentralGPUScheduler:
             record.update(req_id=item.req.req_id, agent_id=item.req.agent_id, kind=item.kind,
                           source_commit=item.source_commit)
         try:
-            with self._journal_lock, (self.board.run_dir/'scheduler_events.jsonl').open('a') as log:
-                log.write(json.dumps(record) + '\n')
+            self._append_journal("scheduler_events.jsonl", record)
         except OSError as exc:
             self._scheduler_error = 'Scheduler journal: ' + str(exc)
 
@@ -144,7 +150,9 @@ class CentralGPUScheduler:
                  'no_ready_total_sec': round(self._no_ready_total_sec+idle_sec, 3),
                  'profile': dict(self._pending_profile or {'state': 'current'}),
                  'error': self._scheduler_error, 'updated_ts': time.time()}
-        self.board.update_scheduler_state(state)
+        with self._journal_lock:
+            if not self._stop_ev.is_set():
+                self.board.update_scheduler_state(state)
 
     def _completed_dispatch(self, item, started, measured_eval_sec: Optional[float] = None):
         wall_duration = time.monotonic() - started
@@ -244,7 +252,10 @@ class CentralGPUScheduler:
                 self._stop_ev.wait(min(30.0, 2.0**min(failures-1, 5)))
 
     def stop(self, wait: bool = False) -> None:
-        self._stop_ev.set()
+        # A completed future can wake the caller before dispatch telemetry
+        # finishes. Drain those writes even for non-blocking shutdown.
+        with self._journal_lock:
+            self._stop_ev.set()
         with self._seq_lock:
             pending = list(self._pending_futures.values())
         # GPU transactions have already marked their futures RUNNING, so
@@ -398,6 +409,14 @@ class CentralGPUScheduler:
             fut.set_result(rec)
             return
 
+        if hasattr(self.engine, "frozen_gain_pct"):
+            from redrsi_serve.baseline_pack import check_patch
+            try:
+                check_patch(req)
+            except ValueError as exc:
+                fut.set_result(self.board.record_attempt(
+                    req, accepted=False, apply_mode="precheck_reject", reject_reason=str(exc)))
+                return
         dup_info = self.board.check_duplicate(req)
         if dup_info:
             rec = self.board.record_attempt(
@@ -872,9 +891,6 @@ class CentralGPUScheduler:
                 "wasted_trial_pct": wasted_pct,
                 "tier_counts": tier_counts,
             }
-            tel_fp = self.board.run_dir / "evolution_telemetry.jsonl"
-            with tel_fp.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+            self._append_journal("evolution_telemetry.jsonl", row)
         except Exception:
             pass
-

@@ -48,12 +48,41 @@ def _update_latest_symlink(run_dir: pathlib.Path) -> None:
             pass
 
 
-def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) -> int:
-    enable_child_subreaper()
-    repo_root = pathlib.Path(__file__).resolve().parents[1]
-    load_dotenv_if_present([pathlib.Path.cwd(), repo_root])
+def run_foreground(argv, *, inbox_factory=None, on_tick=None, client=None, identity=""):
+    """Embed the existing controller without a daemon, PID file or signal handlers.
 
-    llm = OpenAICompatibleLLMClient()
+    The caller owns interruption and credentials. on_tick returns a reason to
+    stop, or None to continue. An inbox supplies start(), stop() and check().
+    """
+    args = _build_parser().parse_args(["start", "--foreground", "--no-web", *argv])
+    if not args.run_dir:
+        raise ValueError("An embedded controller needs an explicit run directory")
+    return _run_controller_foreground(
+        args, pathlib.Path(args.run_dir).resolve(), embedded=True,
+        inbox_factory=inbox_factory, on_tick=on_tick, client=client, identity=identity,
+    )
+
+
+def _run_controller_foreground(
+    args: argparse.Namespace, run_dir: pathlib.Path, *, embedded=False,
+    inbox_factory=None, on_tick=None, client=None, identity="",
+) -> int:
+    if not embedded:
+        enable_child_subreaper()
+    repo_root = pathlib.Path(__file__).resolve().parents[1]
+    if not embedded:
+        load_dotenv_if_present([pathlib.Path.cwd(), repo_root])
+
+    frozen = getattr(args, "baseline_pack", "")
+    external = inbox_factory is not None
+    if external:
+        args.agent_mode = "inbox"
+    if frozen and (args.resume_dir or (not args.bootstrap_only and not args.reference_pack)):
+        raise ValueError("Frozen search needs a fresh run and --reference-pack")
+    if external and (not frozen or args.bootstrap_only):
+        raise ValueError("External agents need a frozen search run")
+    llm = client or (OpenAICompatibleLLMClient(api_base="disabled://offline", model="offline", api_key="unused")
+           if external or (frozen and args.bootstrap_only) else OpenAICompatibleLLMClient())
     model_path = pathlib.Path(args.model).resolve()
     if not model_path.exists():
         raise FileNotFoundError(f"Model path does not exist: {model_path}")
@@ -68,10 +97,24 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
     except BlockingIOError:
         owner_lock.close()
         raise RuntimeError("Another RedRSI-Serve controller owns this pod's accelerators")
+    try:
+        return _run_locked_controller(
+            args, run_dir, repo_root, frozen, external, llm, model_path, resuming,
+            embedded, inbox_factory, on_tick, identity,
+        )
+    finally:
+        owner_lock.close()
+
+
+def _run_locked_controller(
+    args, run_dir, repo_root, frozen, external, llm, model_path, resuming,
+    embedded, inbox_factory, on_tick, identity,
+):
     run_dir.mkdir(parents=True, exist_ok=True)
     llm.audit_dir = run_dir / "llm_calls"
-    (run_dir / "daemon.pid").write_text(str(os.getpid()), encoding="utf-8")
-    _update_latest_symlink(run_dir)
+    if not embedded:
+        (run_dir / "daemon.pid").write_text(str(os.getpid()), encoding="utf-8")
+        _update_latest_symlink(run_dir)
 
     init_overrides: Dict[str, Any] = json.loads(args.launch_json) if args.launch_json else {}
     src_arg = pathlib.Path(args.engine_src) if args.engine_src and args.engine_src != "auto" else pathlib.Path("auto")
@@ -146,7 +189,11 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
             enable_turbo_fusion=(args.agent_mode == "parallel"),
         )
     )
+    if frozen:
+        engine.frozen_gain_pct = args.min_gain_pct
+        engine.frozen_environment = identity or os.environ.get("REDRSI_BATCH_IDENTITY", "")
     scheduler = CentralGPUScheduler(engine=engine, board=board, min_gain_pct=args.min_gain_pct, evolver=evolver)
+    inbox = None
     init_roles_list = [r.strip() for r in str(getattr(args, "initial_roles", "") or "").split(",") if r.strip()]
     team_mgr = AgentTeamManager(
         llm=llm,
@@ -176,8 +223,9 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
         scheduler.stop()
         # Let the in-flight transaction finish/rollback before stopping workers.
 
-    signal.signal(signal.SIGTERM, _graceful_shutdown)
-    signal.signal(signal.SIGINT, _graceful_shutdown)
+    if not embedded:
+        signal.signal(signal.SIGTERM, _graceful_shutdown)
+        signal.signal(signal.SIGINT, _graceful_shutdown)
 
     try:
         if restored:
@@ -190,7 +238,11 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
                 profiler_report=engine.profiler_report,
             )
         else:
-            if args.reference_pack:
+            if frozen:
+                from redrsi_serve.baseline_pack import lock
+                init_info = engine.setup_workspace_and_start(collect_profile=args.bootstrap_only)
+                lock(engine, init_info, frozen, args.bootstrap_only)
+            elif args.reference_pack:
                 try:
                     init_info = engine.setup_workspace_and_start()
                 except Exception as boot_exc:
@@ -240,12 +292,16 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
             "search_started_ts": time.time(), "agent_mode": args.agent_mode,
             "engine_internal_only": board.engine_internal_only,
             "reference_pack_sha256": engine.reference_pack_sha256,
+            "baseline_pack_sha256": init_info.get("baseline_pack_sha256") if frozen else None,
             "workload": engine.slo_contract, "baseline_commit": board.base_commit,
             "search_budget_minutes": args.max_minutes,
             "quality_scope": "fixed-input numerical screening, not end-task qualification",
         }, indent=2))
         scheduler.start()
-        if args.agent_mode in ("serial", "direct"):
+        if external:
+            inbox = inbox_factory(run_dir, scheduler, board)
+            inbox.start()
+        elif args.agent_mode in ("serial", "direct"):
             team_mgr.MAX_SPECIALISTS = 0
             spec = dict(next(s for s in AGENT_TEAM_SPECS if s["role"] == "global_coordinator"))
             spec["mission"] = "Single-agent serial six-step control: optimize the entire engine using real evidence and the same frozen gate. Do not spawn/remove agents."
@@ -259,6 +315,12 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
         active_budget_min = float(args.max_minutes or 0.0)
         deadline = (search_t0_mono + active_budget_min * 60.0) if active_budget_min > 0 else None
         while True:
+            if inbox is not None:
+                inbox.check()
+            if on_tick is not None:
+                reason = on_tick()
+                if reason:
+                    board.request_manual_stop(reason)
             stop_now, stop_why = board.should_stop()
             if stop_now:
                 print(f"[RedRSI-Serve] Stopping criterion met: {stop_why}", flush=True)
@@ -287,11 +349,14 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
         # SIGTERM. A live launcher can outlast its failed workers for minutes.
         if not args.keep_server_alive:
             engine.request_stop()
+        if inbox is not None:
+            inbox.stop()
         team_mgr.stop_all()
         scheduler.stop(wait=True)
         if not args.keep_server_alive:
             engine.stop_server()
-            reap_zombie_children()
+            if not embedded:
+                reap_zombie_children()
         if len(board.accepted_ledger) > 0:
             try:
                 from redrsi_serve.deliverable import export_out_of_the_box_deliverable
@@ -299,7 +364,6 @@ def _run_controller_foreground(args: argparse.Namespace, run_dir: pathlib.Path) 
             except Exception:
                 pass
         board.finalize_shutdown()
-        owner_lock.close()
 
 
 def _spawn_detached_web_server(run_dir: pathlib.Path, runs_root: pathlib.Path, port: int, lang: str = "en") -> Optional[int]:
@@ -651,11 +715,12 @@ def _build_parser() -> argparse.ArgumentParser:
     p_start.add_argument("--weight-resident-only", action="store_true", help="Explicitly lock search to weight-resident hot swaps only")
     p_start.add_argument("--min-gain-pct", type=float, default=0.35, help="Minimum end-to-end throughput gain percentage required to promote a candidate (default: 0.35)")
     p_start.add_argument("--reference-pack", default="", help="Reuse frozen exact inputs and numerical tolerances; never recalibrate against candidate")
+    p_start.add_argument("--baseline-pack", default="", help="Create with --bootstrap-only or reuse a frozen single-L4 performance baseline with --reference-pack")
     p_start.add_argument("--engine-env-json", default="", help="Explicit initial native-engine environment overrides")
     p_start.add_argument("--bootstrap-evidence", default="", help="Continue matching failed startup investigation from a prior bootstrap attempt directory")
     p_start.add_argument("--resident-prefill-capacity", type=int, default=0, help="Experimental native startup capacity envelope; restore active prefill budget before measurement")
     p_start.add_argument("--profile-python-stacks", action="store_true", help="Opt-in SGLang CPU stack attribution; hardware profiling remains enabled by default")
-    p_start.add_argument("--agent-mode", choices=["parallel", "serial", "direct"], default="parallel", help="Parallel workflow, serial workflow, or same-LLM free direct-goal control; identical evaluator")
+    p_start.add_argument("--agent-mode", choices=["parallel", "serial", "direct"], default="parallel", help="Native agent workflow")
     p_start.add_argument("--min-agents", type=int, default=3, help="Minimum parallel specialist floor for dynamic fleet autoscaling")
     p_start.add_argument("--max-agents", type=int, default=8, help="Maximum parallel specialist cap for dynamic fleet autoscaling")
     p_start.add_argument("--disable-workflow-evolution", action="store_true", help="Disable online workflow self-evolution and dynamic fleet autoscaling")

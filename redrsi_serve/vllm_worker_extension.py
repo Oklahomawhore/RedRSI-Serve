@@ -136,20 +136,51 @@ class RSIWorkerExtension:
         reg_patches: List[Tuple[Any, str, Any]] = []
         custom_op_mod = sys.modules.get("vllm.model_executor.custom_op")
         if custom_op_mod is not None:
+            mod_op_reg = getattr(custom_op_mod, "op_registry", None)
+            mod_oot_reg = getattr(custom_op_mod, "op_registry_oot", None)
             for reg_cls_name in ("CustomOp", "PluggableLayer"):
                 reg_cls = getattr(custom_op_mod, reg_cls_name, None)
-                orig_reg_fn = getattr(reg_cls, "__dict__", {}).get("register") if reg_cls is not None else None
+                if reg_cls is None:
+                    continue
+                orig_reg_fn = getattr(reg_cls, "__dict__", {}).get("register")
                 op_reg_dict = getattr(reg_cls, "op_registry", None)
-                if reg_cls is not None and orig_reg_fn is not None and isinstance(op_reg_dict, dict):
-                    orig_bound = reg_cls.register
-
-                    def _idempotent_register(name: str, _orig=orig_bound, _d=op_reg_dict):
+                if not isinstance(op_reg_dict, dict):
+                    op_reg_dict = mod_op_reg
+                if orig_reg_fn is not None and isinstance(op_reg_dict, dict):
+                    def _idempotent_register(cls, name: str, *args, _orig=orig_reg_fn, _d=op_reg_dict, **kwargs):
                         if name in _d:
-                            return lambda subcls: subcls
-                        return _orig(name)
+                            def _noop(subcls):
+                                try:
+                                    subcls.name = name
+                                except Exception:
+                                    pass
+                                return subcls
+                            return _noop
+                        return _orig.__get__(None, cls)(name, *args, **kwargs)
 
-                    setattr(reg_cls, "register", staticmethod(_idempotent_register))
+                    setattr(reg_cls, "register", classmethod(_idempotent_register))
                     reg_patches.append((reg_cls, "register", orig_reg_fn))
+                orig_oot_fn = getattr(reg_cls, "__dict__", {}).get("register_oot")
+                oot_reg_dict = getattr(reg_cls, "op_registry_oot", None)
+                if not isinstance(oot_reg_dict, dict):
+                    oot_reg_dict = mod_oot_reg
+                if orig_oot_fn is not None and isinstance(oot_reg_dict, dict):
+                    def _idempotent_register_oot(cls, _decorated=None, name=None, *args, _orig=orig_oot_fn, _d=oot_reg_dict, **kwargs):
+                        def _decorator(subcls):
+                            reg_name = name if name is not None else cls.__name__
+                            if reg_name in _d:
+                                try:
+                                    subcls.name = reg_name
+                                except Exception:
+                                    pass
+                                return subcls
+                            return _orig.__get__(None, cls)(name=name, *args, **kwargs)(subcls)
+                        if isinstance(_decorated, type):
+                            return _decorator(_decorated)
+                        return _decorator
+
+                    setattr(reg_cls, "register_oot", classmethod(_idempotent_register_oot))
+                    reg_patches.append((reg_cls, "register_oot", orig_oot_fn))
 
         try:
             for m_entry in modules_payload:
@@ -204,6 +235,19 @@ class RSIWorkerExtension:
                                         pass
 
                             restorers.append(_restore_cls)
+                            if attr_k in ("forward_cuda", "forward_native", "forward_hip", "forward_cpu", "forward_xpu", "forward_tpu", "forward_oot"):
+                                _live_model = getattr(getattr(self, "model_runner", None), "model", None)
+                                if _live_model is not None and hasattr(_live_model, "modules"):
+                                    for _sub_m in _live_model.modules():
+                                        if isinstance(_sub_m, old_val):
+                                            _prev_fm = getattr(_sub_m, "_forward_method", None)
+                                            if getattr(_prev_fm, "__name__", None) == attr_k:
+                                                _sub_m._forward_method = getattr(_sub_m, attr_k)
+
+                                                def _restore_fm(inst=_sub_m, pfm=_prev_fm) -> None:
+                                                    inst._forward_method = pfm
+
+                                                restorers.append(_restore_fm)
                         continue
 
                     sym_tag = f"{mod_name.rsplit('.', 1)[-1]}:{name}"
@@ -395,6 +439,22 @@ class RSIWorkerExtension:
             return {"ok": True, "committed": True}
         if action != "ping":
             raise ValueError("Unsupported worker control action")
+        if command.get("count_replays"):
+            import torch
+            cls = torch.cuda.CUDAGraph
+            if not hasattr(cls, "_rsi_replays"):
+                original = cls.replay
+                cls._rsi_replays = 0
+
+                def counted_replay(graph, *args, **kwargs):
+                    result = original(graph, *args, **kwargs)
+                    cls._rsi_replays += 1
+                    return result
+
+                cls.replay = counted_replay
+            return dict(ok=True, generation=generation, replays=cls._rsi_replays,
+                        graph_mode=str(self.compilation_config.cudagraph_mode),
+                        enforce_eager=bool(self.model_config.enforce_eager))
 
         pid = os.getpid()
         birth = pathlib.Path("/proc/self/stat").read_text().rsplit(")", 1)[1].split()[19]

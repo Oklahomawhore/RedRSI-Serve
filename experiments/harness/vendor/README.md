@@ -1,0 +1,1 @@
+The files in swarm/ and LICENSE are from [OpenAI Swarm](https://github.com/openai/swarm/tree/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22), MIT licensed. The SDK uses relative imports and runs as experiments.harness.vendor.swarm. Keep changes to the adapter in agents/swarm/.

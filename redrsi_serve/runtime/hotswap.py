@@ -706,7 +706,11 @@ class EngineHotSwapMixin:
                 )
 
             self._eval_phase("full_benchmark")
-            s1 = self._run_speed_once()
+            if hasattr(self, "frozen_gain_pct"):
+                from redrsi_serve.baseline_pack import measured
+                s1 = measured(self, "candidate")
+            else:
+                s1 = self._run_speed_once()
             tel = _gather_eval_telemetry(s1)
             if wave_res is not None:
                 tel["wave_ms"] = wave_res["latency_ms"]

@@ -1,0 +1,63 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'">
+<title>RedRSI · L4 四组对比实验</title>
+<style>
+*{box-sizing:border-box}body{background:#f3f5f6;color:#152e3b;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif;margin:0}main{width:min(1130px,94vw);margin:32px auto}header,section{padding:30px 34px;background:white;border:1px solid #dbe4e6;border-radius:16px;margin:16px 0}header{background:#102f3a;color:white;position:relative;overflow:hidden}h1,h2,p{margin:0 0 12px}h1{font-size:clamp(26px,4vw,40px);line-height:1.3;margin-top:20px}h2{font-size:21px}header p,header small{color:#bed3df}small,footer{color:#536f7a}b{font-weight:650}em{font-style:normal;color:#047b69}.tag{display:inline-block;border-radius:5px;background:#d7f8ec;padding:3px 11px;color:#025e50;font-weight:600}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-top:20px}.grid div{border-left:2px solid #67d9bc;padding-left:15px}.grid b{display:block;font-size:24px;font-variant-numeric:tabular-nums}table{border-collapse:collapse;width:100%;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{border-bottom:1px solid #e5ebee;text-align:right;padding:12px 10px}th{font-size:13px;color:#4e6470;background:#f0f5f7}td:first-child,th:first-child{text-align:left;font-weight:bold}tr:last-child td{border:0}.scroll{overflow:auto}label,button{display:inline-block;padding:8px 16px;border:0;border-radius:7px;background:#096b60;color:white;cursor:pointer;font-size:14px}button{background:#e5f2f1;color:#03564e;margin-left:8px}#state{margin-top:10px;font-size:14px;color:#4c6472}code{overflow-wrap:anywhere}.bar{display:flex;height:19px;border-radius:5px;overflow:hidden;margin:16px 0 4px;background:#e0e9ed}.bar span{background:#12756c;width:66.6958%}article{padding:12px 0}footer{padding:10px 4px}svg{max-width:100%}a{color:#0a6c68} @media(max-width:660px){header,section{padding:18px}body{font-size:14px}}@media print{body{background:white}main{width:100%;margin:auto}section,header{break-inside:avoid}label,button{display:none}*{print-color-adjust:exact}}</style>
+<main><header><small>REDRSI-SERVE　 /　 L4　 /　 HARNESS</small>
+<h1>四组推理优化实验</h1><p>Qwen3.5-4B W8A8　·　NVIDIA L4　·　vLLM {{VLLM}}　·　DeepSeek Flash / high</p>
+<span class="tag" id="badge">四组对比</span>
+<div class="grid"><div><small>统一基线</small><b>五轮中位数</b></div><div><small>图模式</small><b style="font-size:17px;line-height:40px">FULL_AND_PIECEWISE</b></div><div><small>工具验证 / 每组预跑</small><b>30 万 Token</b></div><div><small>每组正式搜索阈值</small><b>600 万 Token</b></div></div></header>
+<section><h2>执行摘要</h2><p id="summary">载入本次独立复测数据。</p>
+<p>新版沿用第 4 步冻结的基线与精度参考。完整负载为 32 个请求、并发 16、输入 1,024、输出 128。每组在同一采纳门槛下起步。环境漂移超过 2% 时重新预热，复查仍超限则暂停该组。</p>
+<small>冻结摘要　<code>{{BASELINE}}</code></small></section>
+<section><h2>实验分组</h2><div class="scroll"><table><thead><tr><th>组别</th><th>执行框架</th><th>组织与协作</th></tr></thead><tbody>
+<tr><td>R0</td><td>RedRSI</td><td>原生动态调度</td></tr><tr><td>E12</td><td>FreeHand</td><td>12 名专家，四类分工，共享黑板</td></tr>
+<tr><td>G1</td><td>FreeHand</td><td>单 Agent 自主探索</td></tr><tr><td>G6</td><td>OpenAI Swarm</td><td>四条并行会话，各有调查、实现、评审角色，另设择优</td></tr></tbody></table></div>
+<small>FreeHand 6c7f58f　·　OpenAI Swarm 6af0b4c　·　评审和择优纳入组内计量。四组的框架和组织方式同时变化，组间差异不能单独归因于其中一项。</small></section>
+<section><h2>正式结果与共同检查点</h2><p>本页支持离线读取本批次的 <code>results.zip</code> 或 <code>ablation_result.json</code>。所有数据在浏览器内处理。请勿选择对话归档。</p>
+<label for="importer">载入实验结果</label><input hidden id="importer" type="file" accept=".zip,.json"><button onclick="print()">打印 / 保存 PDF</button><div id="state">等待正式搜索与独立复测产物。尚无可排名数据。</div><div id="data"></div></section>
+<footer>Harness · 可见对话与源码仅限受控保存。</footer></main><script type="application/json" id="rsi-results">{{RESULTS}}</script>
+<script>
+const el=id=>document.getElementById(id), rows=['R0','E12','G1','G6'], f=(v,d=2)=>Number.isFinite(v)?v.toLocaleString("zh-CN",{maximumFractionDigits:d}):'—',pct=x=>Number.isFinite(x)?f(x)+'%':'—';
+function add(tag,text,parent=el('data')){let x=document.createElement(tag);if(text!=null)x.textContent=text;parent.append(x);return x}
+function table(title,keys,records){
+ add('h3',title);let box=add('div');box.className='scroll';let t=add('table',null,box),h=add('tr',null,add('thead',null,t));keys.forEach(k=>add('th',k,h));let b=add('tbody',null,t);
+ records.forEach(r=>{let tr=add('tr',null,b);r.forEach(val=>add('td',val,tr))})}
+function render(obj){
+ const s=obj.search,p=obj.equal_budget,t=obj.independent;
+ if(!s||!p||!Array.isArray(t)||!rows.every(a=>s[a]&&Number.isFinite(s[a].baseline_tok_s)&&s[a].baseline_tok_s>0&&s[a].baseline_tok_s===s.R0.baseline_tok_s&&t.some(x=>x.label===a)))throw Error('未找到同一基线下的四组结果与复测记录');
+ el('data').replaceChildren();
+ const ok=t.every(x=>x.lossless_ok&&x.all_zero_error&&x.primary_repeats?.length===5)&&rows.every(a=>s[a].missing_usage===0);
+ el('badge').textContent=ok?'已载入四组结果':'结果已载入 · 有项目待核对';
+ el('state').textContent='当前文件的统一搜索基线为 '+f(s.R0.baseline_tok_s)+' tok/s。数据来自所选文件，未联网。';
+ el('summary').textContent='共同达到 '+Object.keys(p).length+' 个预算检查点。'+(ok?'各组均已通过五轮复测和精度验证。':'请核对精度、复测轮数、错误率和计量完整性。')+' 搜索末值的实际消耗不同，请以共同检查点作比较。';
+ table('搜索轨迹与环境漂移',['组别','最佳 tok/s','累计提升','末次漂移','已结算 Token','超出阈值','缺失回执'],rows.map(a=>{let r=s[a];return [a,f(r.best_tok_s),pct(r.gain_pct),pct(r.drift?.at(-1)?.drift_pct),f(r.tokens),f(r.overrun),f(r.missing_usage)]}));
+ table('候选转化',['组别','API 回复','有效工具','提交','GPU 派发','采纳','采纳率'],rows.map(a=>{let r=s[a];return [a,f(r.api_replies),f(r.valid_tool_calls),f(r.submitted),f(r.gpu_dispatch),f(r.accepted),pct(r.acceptance_rate*100)]}));
+ const points=Object.keys(p).map(Number).filter(x=>Number.isFinite(x)&&rows.every(a=>Number.isFinite(p[x]?.[a]?.gain_pct))).sort((a,b)=>a-b);
+ if(points.length){
+ const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 880 260');el('data').append(svg);
+ const draw=(tag,attrs,val)=>{let e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(val!=null)e.textContent=val;svg.append(e)};
+ let hi=Math.max(1,...points.flatMap(k=>rows.map(a=>p[k][a].gain_pct))),lo=Math.min(0,...points.flatMap(k=>rows.map(a=>p[k][a].gain_pct))),px=k=>76+748*k/points.at(-1),py=v=>218-161*(v-lo)/(hi-lo);
+ for(let i=0;i<5;i++){let v=lo+(hi-lo)*i/4;draw('line',{x1:76,x2:829,y1:py(v),y2:py(v),stroke:'#d7e2e5'});draw('text',{x:65,y:py(v)+5,'text-anchor':'end','font-size':13,fill:'#52697a'},pct(v))}
+ for(const k of [0,...points])draw('text',{x:px(k),y:246,'font-size':13,'text-anchor':'middle',fill:'#48606a'},f(k/1e6)+'M');
+ rows.forEach((a,i)=>{let c=['#087967','#bb6725','#2656bb','#91358c'][i],xy=[[px(0),py(0)],...points.map(k=>[px(k),py(p[k][a].gain_pct)])];draw('polyline',{points:xy.map(v=>v.join(',')).join(' '),fill:'none',stroke:c,'stroke-width':2.6});draw('text',{x:83+i*95,y:26,fill:c,'font-size':16,'font-weight':700},a);xy.forEach(([cx,cy])=>draw('circle',{cx,cy,r:4,fill:c}))});
+ table('共同检查点的累计提升',['Token 阈值',...rows],points.map(k=>[f(k),...rows.map(a=>pct(p[k][a].gain_pct))]))
+ }else add('p','没有四组共同达到的检查点，暂不作等预算比较。');
+ table('独立复测与泛化负载',['版本','中位 tok/s','IQR','相对复测基线','精度','带宽 tok/s','混合 tok/s'],t.map(x=>[x.label,f(x.primary_median_tok_s),f(x.primary_iqr_tok_s),Number.isFinite(x.clean_speedup_x)?f(x.clean_speedup_x,3)+'×':'—',x.lossless_ok?'通过':'未通过',f(x.holdout_bandwidth_tok_s),f(x.holdout_mixed_tok_s)]))}
+async function readZip(file){
+ const data=await file.arrayBuffer(),d=new DataView(data),u=i=>d.getUint16(i,true),w=i=>d.getUint32(i,true);let i=0;
+ while(i+30<data.byteLength&&w(i)===0x04034b50){
+  const n=u(i+26),m=u(i+28),flags=u(i+6),codec=u(i+8),size=w(i+18),start=i+30+n+m,end=start+size;
+  if(end>data.byteLength||flags&9)break;
+  const name=new TextDecoder().decode(data.slice(i+30,i+30+n));
+  if(name==='ablation_result.json'){
+   if(w(i+22)>12000000||![0,8].includes(codec))break;
+   let stream=new Blob([data.slice(start,end)]).stream();if(codec===8)stream=stream.pipeThrough(new DecompressionStream('deflate-raw'));
+   return await new Response(stream).json()
+  }i=end
+ }throw Error('请选择本实验的结果 ZIP 或解压后的 ablation_result.json')
+}
+const data=document.getElementById("rsi-results");
+if(data)render(JSON.parse(data.textContent));
+el('importer').onchange=async e=>{try{let f=e.target.files[0];if(!f)return;if(f.size>150000000)throw Error("请直接选用 ablation_result.json");render(/\.zip$/i.test(f.name)?await readZip(f):JSON.parse(await f.text()))}catch(err){el('state').textContent='读取失败。'+err.message}};
+</script></html>

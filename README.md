@@ -1,3 +1,5 @@
+**[Harness benchmark / 四组实验入口](experiments/harness/README.md)** · [Colab L4](notebooks/harness_l4.ipynb)
+
 <div align="center">
 
 # <a href="https://github.com/redai-studio/RedRSI-Serve"><img src="./assets/rednote_icon.png" alt="RedNote" width="36" height="36" align="absmiddle" /></a> RedRSI-Serve

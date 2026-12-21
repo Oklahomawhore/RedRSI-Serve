@@ -551,8 +551,13 @@ class EngineWorkspaceMixin:
                 w1 = sample('wave_1', self._run_matched_wave_screen)
                 w2 = sample('wave_2', self._run_matched_wave_screen)
                 self.best_wave_ms = round((w1["latency_ms"] + w2["latency_ms"]) / 2.0, 2)
-            m1 = sample('full_1',self._run_speed_once)
-            m2 = sample('full_2',self._run_speed_once)
+            if hasattr(self, "frozen_gain_pct"):
+                from redrsi_serve.baseline_pack import measured
+                rows = [sample(f"full_{i}", lambda: measured(self, "baseline")) for i in range(1, 6)]
+                m1 = m2 = sorted(rows, key=lambda r: r["output_tok_s"])[2]
+            else:
+                m1 = sample('full_1',self._run_speed_once)
+                m2 = sample('full_2',self._run_speed_once)
             base_ms = round((m1["latency_ms"] + m2["latency_ms"]) / 2.0, 2)
             base_tok_s = round((m1["output_tok_s"] + m2["output_tok_s"]) / 2.0, 2)
             e2e_p50_ms=round((m1["e2e_p50_ms"]+m2["e2e_p50_ms"])/2,1)
@@ -755,4 +760,3 @@ class EngineWorkspaceMixin:
         if self.decode_host or self.peer_hosts:
             self._sync_rel_paths_to_all_peers(self.run_dir, ["csrc_ext"])
         return True, "ok"
-

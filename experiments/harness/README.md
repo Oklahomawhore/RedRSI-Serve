@@ -1,0 +1,73 @@
+# 四组 Harness 对比实验
+
+从 [api.py](api.py) 的 `Experiment` 开始读。它只负责阶段顺序、输入和产物。CLI 和 [Colab](../../notebooks/harness_l4.ipynb) 都调用这组函数。新实验建立独立目录，保留上一批的代码、冻结基线和记录。
+
+## 如何运行
+
+准备一张独占的 NVIDIA L4、Linux、Python 3.11 及以上版本、Git 和匹配本机 CUDA 的 vLLM 0.19.1。实验需要独立可丢弃的运行环境。宿主须有权限为每个 FreeHand 会话分配临时 UID。不要在共享生产机上以 root 运行模型生成的代码。运行目录不要放在源码树里。一个控制器进程同时只运行一组，避免环境和 GPU 冲突。
+
+在仓库根目录安装依赖。FreeHand 使用自己的解释器，临时用户必须能遍历到该解释器。
+
+```bash
+python -m pip install -r experiments/harness/requirements.txt
+python -m venv /opt/redrsi-freehand
+/opt/redrsi-freehand/bin/python -m pip install -r experiments/harness/requirements-freehand.txt
+export RSI_FREEHAND_PYTHON=/opt/redrsi-freehand/bin/python
+```
+
+从安全凭据存储设置 `DEEPSEEK_API_KEY`。只在预跑和正式搜索中读取。先确认模型路径、GPU 和 API 服务可用。下例从仓库根目录运行，模型缓存可以复用，批次目录要选新的路径。
+
+```python
+import os
+from pathlib import Path
+from experiments.harness.api import Experiment, download_model
+
+model = download_model(Path("/data/models"))
+run = Experiment(Path("/data/runs/l4-001"), model)
+baseline_sha = run.bootstrap()
+run.pilot(os.environ["DEEPSEEK_API_KEY"])
+run.search(os.environ["DEEPSEEK_API_KEY"])
+report = run.retest()
+```
+
+可以从不同进程调用各阶段。比如复测时使用同一个模型目录和批次目录，执行 `python -m experiments.harness retest --batch /data/runs/l4-001 --model <模型快照目录>`。查看全部参数用 `python -m experiments.harness --help`。
+
+| 阶段 | 工作 | 成功后检查 |
+|---|---|---|
+| bootstrap | 锁定环境、参考精度、图回放和五轮中位数 | protocol.json、bootstrap/reference_pack.json、baseline_pack.json |
+| pilot | 真实工具链冒烟和四组小预算预跑 | pilot_ok.json |
+| search | 每组以 600 万 Token 为停止阈值，冻结采纳版本 | 各组 shared_board.json、frozen.json、conversations.zip |
+| retest | 从冻结版本独立启动引擎，测五轮和两种泛化负载 | ablation_result.json、report.html、results.zip |
+
+## 一次候选如何进入评测
+
+1. [config.py](config.py) 定义模型、负载、版本和预算。每个阶段核对代码摘要、设备和模型版本。[evaluation/controller.py](evaluation/controller.py) 将参数交给原生 [run_foreground](../../redrsi_serve/run.py)。它不启动第二个控制器，不接管 Notebook 的信号和 PID。
+2. [gateway](gateway) 负责本地 API 代理、协议和计量。上游密钥只供网关访问。会话得到本机短期凭据。并发请求只预留输出上限，计费读取响应 usage。缺失时停止该组，末次和并发在途请求可能使实际值超过阈值。
+3. R0 直接调原生调度器。外部 Agent 通过 [agents/inbox.py](agents/inbox.py) 查看已提交源码快照，提交微测或候选。[candidate.py](agents/candidate.py) 将请求转换为 PatchRequest。只有原生调度器能派发 GPU 工作，校验精度，并提交或回滚。
+4. [agents/receipts.py](agents/receipts.py) 跟踪请求 ID 到最终回执。预算关闭后停止新模型请求，已接收的外部候选可继续评测。对话归档使用 [history.py](history.py) 的脱敏和票号校验，仍包含源码和可见对话，禁止公开上传。
+5. [evaluation/retest.py](evaluation/retest.py) 只依赖冻结产物和引擎。[reporting](reporting) 汇总所有组共同到达的检查点、实际漂移和独立复测。
+
+| 组 | 实现入口 | 并发和分工 |
+|---|---|---|
+| R0 | [原生调度](../../redrsi_serve/orchestration/scheduler.py) | 动态团队、原生工作流 |
+| E12 | [FreeHand 团队](agents/freehand/team.py) | 调度、模型层、注意力和图执行各 3 名专家，共享黑板 |
+| G1 | 同一 FreeHand 适配器 | 单会话 |
+| G6 | [Swarm 团队](agents/swarm/team.py) | 4 条调查、实现、评审链路。[admission.py](agents/swarm/admission.py) 负责查重及竞争时的择优 |
+
+G6 的调度代码直接调用 [OpenAI Swarm](https://github.com/openai/swarm/tree/6af0b4caf37dca4526dfd98e9fbd8ce36e7eeb22)，仅提供限定工具。上游代码及 MIT 许可证在 vendor 下。[FreeHand](https://github.com/microsoft/FreeHand/tree/6c7f58f374badb8b1636b99f519088097da3039f) 需要 Bash，使用独立低权限 CLI。vLLM 仍由原生引擎管理服务生命周期。修改分工只看 agents，修改模型协议只看 gateway，增加报表字段只看 reporting。禁止使 redrsi_serve 反向导入实验模块。
+
+## 排错与验证
+
+- 先看原始异常、运行目录和引擎日志末尾。FreeHand 出错时关注会话名、退出状态和脱敏 stderr。预算及上游拒绝看 budget_events.jsonl 和 api.jsonl。引擎日志只在本地查看，分享前移除凭据和原始推理信息。
+- 用 req_id 串联 events.jsonl、scheduler_events.jsonl、attempts.jsonl 和共享看板。已提交、实际派发和最终采纳是三个不同事件。
+- 失败后检查已有产物，禁止用重复运行覆盖失败记录。发生版本变更时使用新目录重新冻结基线。
+- 代码验证与实验执行分开。开发环境从仓库根目录运行下列命令，Notebook 不包含这些检查。
+
+```bash
+python -m unittest discover -s tests
+./redrsi-serve demo --once
+python -m experiments.harness.checks.contracts
+python -m experiments.harness.checks.flow
+python -m experiments.harness.checks.swarm
+python -m experiments.harness.checks.freehand
+```
