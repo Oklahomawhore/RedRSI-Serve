@@ -5,6 +5,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from pathlib import Path
 
 from ...config import MODEL
 from ...history import redact
@@ -37,9 +38,25 @@ def configure(home, cwd):
     (home / "config.json").write_text(json.dumps(config), encoding="utf8")
 
 
+def package_path():
+    """Only the child sees the optional pip --target directory."""
+    target = os.environ.get("RSI_FREEHAND_PACKAGES")
+    if not target:
+        return ""
+    root = Path(target)
+    if (
+        not root.is_absolute()
+        or os.pathsep in target
+        or not (root / "freehand" / "__main__.py").is_file()
+    ):
+        raise ValueError(f"Expected FreeHand packages in an absolute directory: {target}")
+    return str(root.resolve())
+
+
 def command(endpoint):
     return [
-        os.environ.get("RSI_FREEHAND_PYTHON", sys.executable),
+        sys.executable,
+        "-sP",
         "-m",
         "freehand",
         "--provider",
@@ -74,6 +91,7 @@ def launch(folder, uid, prompt, socket_path, on_event, register, session, endpoi
         USER="freehand",
         LOGNAME="freehand",
         LANG="C.UTF-8",
+        PYTHONPATH=package_path(),
         PYTHONDONTWRITEBYTECODE="1",
     )
     status = None

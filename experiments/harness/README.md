@@ -12,13 +12,12 @@
 
 准备一张独占的 NVIDIA L4、Linux、Python 3.11 及以上版本、Git 和匹配本机 CUDA 的 vLLM 0.19.1。实验需要独立可丢弃的运行环境。宿主须有权限为每个 FreeHand 会话分配临时 UID。不要在共享生产机上以 root 运行模型生成的代码。运行目录不要放在源码树里。一个控制器进程同时只运行一组，避免环境和 GPU 冲突。
 
-在仓库根目录安装依赖。FreeHand 使用自己的解释器，临时用户必须能遍历到该解释器。
+在仓库根目录安装依赖。FreeHand 复用控制器的 Python。用 pip 的 --target 将依赖放在单独目录，仅为 CLI 子进程设置模块搜索路径。临时用户需要对这个目录和解释器有读取、遍历权限，不能有写权限。每次更换版本时选择空目录。
 
 ```bash
 python -m pip install -r experiments/harness/requirements.txt
-python -m venv /opt/redrsi-freehand
-/opt/redrsi-freehand/bin/python -m pip install -r experiments/harness/requirements-freehand.txt
-export RSI_FREEHAND_PYTHON=/opt/redrsi-freehand/bin/python
+export RSI_FREEHAND_PACKAGES=/opt/redrsi-freehand
+python -m pip install --target "$RSI_FREEHAND_PACKAGES" -r experiments/harness/requirements-freehand.txt
 ```
 
 从安全凭据存储设置 `DEEPSEEK_API_KEY`。只在预跑和正式搜索中读取。先确认模型路径、GPU 和 API 服务可用。下例从仓库根目录运行，模型缓存可以复用，批次目录要选新的路径。
@@ -82,15 +81,13 @@ python3 -m unittest discover -s tests
 
 ```bash
 sandbox=$(mktemp -d)
-python3 -m venv "$sandbox/control"
-python3 -m venv "$sandbox/freehand"
-"$sandbox/control/bin/python" -m pip install -r experiments/harness/requirements-control.txt
-"$sandbox/freehand/bin/python" -m pip install -r experiments/harness/requirements-freehand.txt
-export RSI_FREEHAND_PYTHON="$sandbox/freehand/bin/python"
-source "$sandbox/control/bin/activate"
-python -m experiments.harness.checks.contracts
-python -m experiments.harness.checks.flow
-python -m experiments.harness.checks.integration
-python -m experiments.harness.checks.swarm
-python -m experiments.harness.checks.freehand
+export RSI_FREEHAND_PACKAGES="$sandbox/freehand"
+python3 -m pip install --target "$sandbox/control" -r experiments/harness/requirements-control.txt
+python3 -m pip install --target "$RSI_FREEHAND_PACKAGES" -r experiments/harness/requirements-freehand.txt
+export PYTHONPATH=".:$sandbox/control"
+python3 -m experiments.harness.checks.contracts
+python3 -m experiments.harness.checks.flow
+python3 -m experiments.harness.checks.integration
+python3 -m experiments.harness.checks.swarm
+python3 -m experiments.harness.checks.freehand
 ```

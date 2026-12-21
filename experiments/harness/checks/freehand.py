@@ -3,10 +3,11 @@
 import json
 import os
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from ..agents.freehand.client import MODEL, command, configure
+from ..agents.freehand.client import MODEL, command, configure, package_path
 from ..gateway.meter import Meter
 from ..gateway.server import solver_gateway
 
@@ -59,9 +60,13 @@ def verify():
             local.update(
                 FREEHAND_GATEWAY_KEY=local.pop("OPENAI_API_KEY"),
                 FREEHAND_HOME=str(home),
+                PYTHONPATH=package_path(),
             )
+            argv = command(local["OPENAI_BASE_URL"])
+            assert argv[0] == sys.executable
+            (folder / "freehand.py").write_text("raise RuntimeError('workspace shadowed CLI')")
             p = subprocess.run(
-                command(local["OPENAI_BASE_URL"]),
+                argv,
                 cwd=folder,
                 env=local,
                 text=True,
