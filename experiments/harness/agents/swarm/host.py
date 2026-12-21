@@ -37,7 +37,13 @@ class SwarmInbox(Inbox):
                 raise ValueError("Base changed, refresh status and review against current source")
         result = self.serve(actor, "global_coordinator", op, args)
         record(
-            self.folder, "controller", op, actor=actor, session=actor, payload=args, result=result
+            self.folder,
+            "controller",
+            op,
+            actor=actor,
+            session=actor,
+            payload=args,
+            result=result,
         )
         return result
 

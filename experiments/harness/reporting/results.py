@@ -50,7 +50,8 @@ def report(batch):
         if arm != "R0":
             rows[arm].update(
                 summarize_funnel(
-                    list(lines(folder / "events.jsonl")), lines(folder / "attempts.jsonl")
+                    list(lines(folder / "events.jsonl")),
+                    lines(folder / "attempts.jsonl"),
                 )
             )
     if len(models) > 1:

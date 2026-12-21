@@ -18,7 +18,11 @@ FOCUS = {
     "schedule": ("batch admission", "chunked prefill and cache", "async scheduling"),
     "model_layer": ("W8A8 GEMM", "norm and quantization", "logits and sampling"),
     "kernel_attn": ("GDN recurrence", "attention and KV cache", "RoPE and prefill"),
-    "spec_graph": ("CUDA graph execution", "compile fusion", "runtime overhead and MTP"),
+    "spec_graph": (
+        "CUDA graph execution",
+        "compile fusion",
+        "runtime overhead and MTP",
+    ),
 }
 
 
@@ -100,11 +104,25 @@ and eager off. Preserve numerical fidelity. Never access credentials or change t
                     proc.terminate()
 
         session_id = f"{actor}_{idx}"
-        record(self.folder, "sessions", "assignment", session=session_id, actor=actor, task=prompt)
+        record(
+            self.folder,
+            "sessions",
+            "assignment",
+            session=session_id,
+            actor=actor,
+            task=prompt,
+        )
 
         def observe(kind, event):
             self.event(actor, kind)
-            record(self.folder, "sessions", kind, session=session_id, actor=actor, data=event)
+            record(
+                self.folder,
+                "sessions",
+                kind,
+                session=session_id,
+                actor=actor,
+                data=event,
+            )
 
         with socketserver.UnixStreamServer(str(sock), Request) as server:
             server.dispatch = dispatch
@@ -113,7 +131,16 @@ and eager off. Preserve numerical fidelity. Never access credentials or change t
             thread = threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True)
             thread.start()
             try:
-                return launch(path, uid, prompt, sock, observe, register, session_id, self.endpoint)
+                return launch(
+                    path,
+                    uid,
+                    prompt,
+                    sock,
+                    observe,
+                    register,
+                    session_id,
+                    self.endpoint,
+                )
             finally:
                 server.shutdown()
                 thread.join()
@@ -158,8 +185,8 @@ Use one Bash command per stage. No other changes, investigations or tuning."""
             for job in cf.as_completed(jobs):
                 try:
                     job.result()
-                except FreeHandError:
-                    if not self.budget_ended():
+                except Exception as exc:
+                    if not isinstance(exc, FreeHandError) or not self.budget_ended():
                         with self.lock:
                             for proc in self.procs.values():
                                 if proc.poll() is None:

@@ -4,15 +4,14 @@ import json
 import sys
 import time
 from functools import partial
-from pathlib import Path
 
 from redrsi_serve.orchestration.llm_client import OpenAICompatibleLLMClient
 from redrsi_serve.run import run_foreground
 
 from ..config import GAIN_PCT, LAUNCH, MODEL, POINTS, WORK
+from ..diagnostics import add_log_context
 from ..gateway.meter import Meter
 from ..gateway.server import solver_gateway
-from ..history import redact
 from .validation import validate_arm
 
 
@@ -66,31 +65,6 @@ def inbox_factory(arm, endpoint):
     return partial(cls, arm=arm, endpoint=endpoint)
 
 
-def add_log_context(exc, folder):
-    """Annotate the original exception without replacing its traceback."""
-    exc.add_note(f"Run directory: {folder}")
-    for path in sorted(Path(folder).rglob("engine-*.log"), key=lambda p: p.stat().st_mtime)[-2:]:
-        with path.open("rb") as stream:
-            stream.seek(max(0, path.stat().st_size - 8192))
-            lines = stream.read().decode(errors="replace").splitlines()
-        safe = [
-            redact(line)
-            for line in lines
-            if not any(
-                word in line.lower()
-                for word in (
-                    "api_key",
-                    "secret",
-                    "password",
-                    "authorization",
-                    "reasoning_content",
-                    "token=",
-                )
-            )
-        ]
-        exc.add_note(f"{path.name}\n" + "\n".join(safe[-32:]))
-
-
 def bootstrap(batch, model, identity):
     folder = batch / "bootstrap"
     folder.mkdir()
@@ -105,7 +79,9 @@ def run_arm(batch, folder, arm, model, key, limit, identity):
     folder.mkdir(parents=True, mode=0o700)
     meter = Meter(limit, folder, POINTS if limit == POINTS[-1] else ())
     service = dict(
-        OPENAI_MODEL=MODEL, OPENAI_API_KEY=key, OPENAI_BASE_URL="https://api.deepseek.com"
+        OPENAI_MODEL=MODEL,
+        OPENAI_API_KEY=key,
+        OPENAI_BASE_URL="https://api.deepseek.com",
     )
     provider = {"R0": "r0", "G6": "swarm"}.get(arm, "freehand")
     next_status = closed = None
@@ -134,7 +110,9 @@ def run_arm(batch, folder, arm, model, key, limit, identity):
     try:
         with solver_gateway(service, provider, "high", meter) as local:
             client = OpenAICompatibleLLMClient(
-                api_base=local["OPENAI_BASE_URL"], api_key=local["OPENAI_API_KEY"], model=MODEL
+                api_base=local["OPENAI_BASE_URL"],
+                api_key=local["OPENAI_API_KEY"],
+                model=MODEL,
             )
             run_foreground(
                 controller_args(batch, model, folder, arm),

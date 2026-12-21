@@ -99,10 +99,15 @@ def run(folder):
         calls.append(body)
         name, params = steps[i]
         tool = dict(
-            id=f"t{i}", type="function", function=dict(name=name, arguments=json.dumps(params))
+            id=f"t{i}",
+            type="function",
+            function=dict(name=name, arguments=json.dumps(params)),
         )
         msg = dict(
-            role="assistant", content=None, reasoning_content="hidden-sentinel", tool_calls=[tool]
+            role="assistant",
+            content=None,
+            reasoning_content="hidden-sentinel",
+            tool_calls=[tool],
         )
         return dict(
             model=MODEL,
@@ -162,7 +167,10 @@ def run(folder):
             steps.extend(
                 [("reserve", dict(topic="new_target"))]
                 + [("read", dict(path="sample.py", start=n, count=1)) for n in range(1, 9)]
-                + [("to_scout", dict(reason="fixture blocker")), ("finish", dict(reason="done"))]
+                + [
+                    ("to_scout", dict(reason="fixture blocker")),
+                    ("finish", dict(reason="done")),
+                ]
             )
             auto = Lane("attention", send, registry, admissions, client)
             auto.run()

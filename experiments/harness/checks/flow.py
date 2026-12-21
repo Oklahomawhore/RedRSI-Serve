@@ -19,7 +19,10 @@ def check():
         folder.mkdir()
         meter = SimpleNamespace(folder=folder, snapshot=lambda: dict(limit=100, charged_tokens=40))
         body = dict(
-            messages=[dict(role="system", content="fixed"), dict(role="user", content="task")],
+            messages=[
+                dict(role="system", content="fixed"),
+                dict(role="user", content="task"),
+            ],
             tools=[{"type": "function"}],
         )
         path = folder / "events.jsonl"

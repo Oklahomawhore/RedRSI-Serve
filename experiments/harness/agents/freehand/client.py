@@ -29,7 +29,10 @@ def configure(home, cwd):
             "thinking": {"type": "enabled"},
             "reasoning_effort": "high",
         },
-        shell_environment_policy={"inherit": "all", "exclude": ["FREEHAND_GATEWAY_KEY"]},
+        shell_environment_policy={
+            "inherit": "all",
+            "exclude": ["FREEHAND_GATEWAY_KEY"],
+        },
     )
     (home / "config.json").write_text(json.dumps(config), encoding="utf8")
 
@@ -99,7 +102,14 @@ def launch(folder, uid, prompt, socket_path, on_event, register, session, endpoi
             for line in proc.stdout:
                 event = json.loads(line)
                 kind = event.get("type")
-                if kind in ("session", "model_call", "tool_start", "tool_end", "retry", "result"):
+                if kind in (
+                    "session",
+                    "model_call",
+                    "tool_start",
+                    "tool_end",
+                    "retry",
+                    "result",
+                ):
                     on_event(kind, event)
                 if kind == "result":
                     status = event["status"]

@@ -7,8 +7,10 @@ import secrets
 import threading
 import urllib.error
 import urllib.request
+from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from ..diagnostics import gateway_trace
 from .meter import BudgetStop
 from .protocol import deepseek_request, observe
 
@@ -82,6 +84,7 @@ def solver_gateway(env, provider, effort, meter, *, transport=None):
     model = env["OPENAI_MODEL"]
     key = env["OPENAI_API_KEY"]
     bearer = secrets.token_urlsafe(32)
+    failures = deque(maxlen=1)
     headers = {"Content-Type": "application/json"}
     headers["Authorization"] = "Bearer " + key
 
@@ -156,7 +159,13 @@ def solver_gateway(env, provider, effort, meter, *, transport=None):
                     "max_tokens",
                 )
                 if provider in ("freehand", "swarm"):
-                    fields += ("tools", "tool_choice", "thinking", "stream", "parallel_tool_calls")
+                    fields += (
+                        "tools",
+                        "tool_choice",
+                        "thinking",
+                        "stream",
+                        "parallel_tool_calls",
+                    )
                 payload = {k: data[k] for k in fields if k in data}
                 role = self.headers.get("X-Frontier-Role", "native")
                 if role not in ("verifier", "aggregator", "worker"):
@@ -175,11 +184,13 @@ def solver_gateway(env, provider, effort, meter, *, transport=None):
             except BudgetStop:
                 return self.reply(429, {"error": "arm token budget closed"})
             except urllib.error.HTTPError as exc:
+                failures.append(gateway_trace(exc, provider, actor, (key, bearer)))
                 hint = "upstream rejected request"
                 if exc.code == 400 and b"reasoning_effort" in exc.read(8192):
                     hint = "reasoning_effort"
                 return self.reply(exc.code, {"error": hint})
-            except Exception:
+            except Exception as exc:
+                failures.append(gateway_trace(exc, provider, actor, (key, bearer)))
                 if meter.limit:
                     with meter.condition:
                         meter._close("gateway_error")
@@ -199,13 +210,20 @@ def solver_gateway(env, provider, effort, meter, *, transport=None):
         child.pop(k, None)
     with _Server(("127.0.0.1", 0), Handler) as server:
         child.update(
-            OPENAI_BASE_URL=f"http://127.0.0.1:{server.server_port}", OPENAI_API_KEY=bearer
+            OPENAI_BASE_URL=f"http://127.0.0.1:{server.server_port}",
+            OPENAI_API_KEY=bearer,
         )
         thread = threading.Thread(target=server.serve_forever, args=(0.1,), daemon=True)
         thread.start()
         try:
             yield child
+        except Exception as exc:
+            if failures:
+                exc.add_note(failures[0])
+            raise
         finally:
             meter.close_admissions()
             server.shutdown()
             thread.join()
+    if meter.limit and failures:
+        raise RuntimeError(failures[0])

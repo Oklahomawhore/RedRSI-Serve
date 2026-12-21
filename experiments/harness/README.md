@@ -64,10 +64,25 @@ G6 的调度代码直接调用 [OpenAI Swarm](https://github.com/openai/swarm/tr
 - 代码验证与实验执行分开。开发环境从仓库根目录运行下列命令，Notebook 不包含这些检查。
 
 ```bash
-python -m unittest discover -s tests
+export CUDA_VISIBLE_DEVICES='' HIP_VISIBLE_DEVICES='' ROCR_VISIBLE_DEVICES=''
+export NVIDIA_VISIBLE_DEVICES=void ASCEND_RT_VISIBLE_DEVICES='' PYTHONPATH=.
+python3 -m unittest discover -s tests
 ./redrsi-serve demo --once
+```
+
+原生检查通过后可以继续验证实验适配层。以下命令在独立的临时目录安装依赖，模拟模型回复，不下载模型权重，不需要 API 密钥。安装依赖需要访问 PyPI 和 GitHub。
+
+```bash
+sandbox=$(mktemp -d)
+python3 -m venv "$sandbox/control"
+python3 -m venv "$sandbox/freehand"
+"$sandbox/control/bin/python" -m pip install -r experiments/harness/requirements-control.txt
+"$sandbox/freehand/bin/python" -m pip install -r experiments/harness/requirements-freehand.txt
+export RSI_FREEHAND_PYTHON="$sandbox/freehand/bin/python"
+source "$sandbox/control/bin/activate"
 python -m experiments.harness.checks.contracts
 python -m experiments.harness.checks.flow
+python -m experiments.harness.checks.integration
 python -m experiments.harness.checks.swarm
 python -m experiments.harness.checks.freehand
 ```

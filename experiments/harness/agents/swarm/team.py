@@ -165,7 +165,10 @@ class Lane:
             target = self.agents[role]
             self.emit("handoff", to=target.name, base=self.base, summary=evidence[:1000])
             return transition(
-                target, "Transfer to " + target.name, evidence=evidence[:2000], base=self.base
+                target,
+                "Transfer to " + target.name,
+                evidence=evidence[:2000],
+                base=self.base,
             )
 
         def forward_evidence():

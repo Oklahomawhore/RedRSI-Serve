@@ -39,7 +39,9 @@ def gpu_identity():
         if "L4" not in name.split():
             raise RuntimeError(f"Expected NVIDIA L4, found {name}")
         return dict(
-            name=name, uuid=nv.nvmlDeviceGetUUID(device), driver=nv.nvmlSystemGetDriverVersion()
+            name=name,
+            uuid=nv.nvmlDeviceGetUUID(device),
+            driver=nv.nvmlSystemGetDriverVersion(),
         )
     finally:
         nv.nvmlShutdown()

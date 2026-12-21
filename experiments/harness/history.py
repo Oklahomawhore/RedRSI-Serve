@@ -107,7 +107,9 @@ def archive(batch, arms):
                 file = folder / filename
                 if file.is_file():
                     output.write(
-                        file, file.relative_to(batch).as_posix(), compress_type=zipfile.ZIP_DEFLATED
+                        file,
+                        file.relative_to(batch).as_posix(),
+                        compress_type=zipfile.ZIP_DEFLATED,
                     )
         output.writestr("manifest.json", json.dumps(manifest, indent=2))
         output.write(batch / "protocol.json", "protocol.json")

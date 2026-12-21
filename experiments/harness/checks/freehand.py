@@ -42,7 +42,8 @@ def verify():
                             id=key,
                             type="function",
                             function=dict(
-                                name="bash", arguments=json.dumps(dict(command="echo " + key))
+                                name="bash",
+                                arguments=json.dumps(dict(command="echo " + key)),
                             ),
                         )
                         for key in ("call_a", "call_b")
@@ -55,7 +56,10 @@ def verify():
             )
 
         with solver_gateway(env, "freehand", "high", meter, transport=respond) as local:
-            local.update(FREEHAND_GATEWAY_KEY=local.pop("OPENAI_API_KEY"), FREEHAND_HOME=str(home))
+            local.update(
+                FREEHAND_GATEWAY_KEY=local.pop("OPENAI_API_KEY"),
+                FREEHAND_HOME=str(home),
+            )
             p = subprocess.run(
                 command(local["OPENAI_BASE_URL"]),
                 cwd=folder,
@@ -80,7 +84,10 @@ def verify():
             assert req["tools"] and not req["stream"] and "response_format" not in req
         messages = requests[-1]["messages"]
         assert any(m.get("reasoning_content") == "test-fixture" for m in messages)
-        assert [m["tool_call_id"] for m in messages if m["role"] == "tool"] == ["call_a", "call_b"]
+        assert [m["tool_call_id"] for m in messages if m["role"] == "tool"] == [
+            "call_a",
+            "call_b",
+        ]
         for m in messages:
             if m["role"] == "tool":
                 assert m["tool_call_id"] in m["content"], m["content"][:180]

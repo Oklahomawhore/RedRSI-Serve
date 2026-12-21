@@ -51,7 +51,11 @@ def choose(drafts, send, client):
         """Choose a single candidate by zero-based index and explain the tradeoff."""
         if 0 <= index < len(drafts):
             picks.append(index)
-            send("selector", "event", dict(kind="choice", index=index, reason=reason[:600]))
+            send(
+                "selector",
+                "event",
+                dict(kind="choice", index=index, reason=reason[:600]),
+            )
         return "recorded"
 
     agent = Agent(
@@ -84,7 +88,9 @@ class Admissions:
             win = 0
             if len(items) > 1:
                 win = choose(
-                    [d for _, d, _ in items], self.send, self.get_client("selector", "aggregator")
+                    [d for _, d, _ in items],
+                    self.send,
+                    self.get_client("selector", "aggregator"),
                 )
             for i, (actor, draft, future) in enumerate(items):
                 if i != win:

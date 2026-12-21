@@ -52,7 +52,11 @@ def validate_inbox_payload(payload: Any) -> Tuple[bool, str, Optional[PatchReque
 
     files_to_modify = payload.get("files_to_modify") or {}
     if files_to_modify and not isinstance(files_to_modify, dict):
-        return False, "Field 'files_to_modify' must be a dict mapping relative path -> source", None
+        return (
+            False,
+            "Field 'files_to_modify' must be a dict mapping relative path -> source",
+            None,
+        )
     for rel_p, full_src in (files_to_modify or {}).items():
         edits.append(
             FileEdit(

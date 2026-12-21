@@ -12,7 +12,10 @@ def main():
     parser.add_argument("phase", choices=["download", "bootstrap", "pilot", "search", "retest"])
     parser.add_argument("--batch", type=Path)
     parser.add_argument(
-        "--model", type=Path, required=True, help="Snapshot path, or cache root for download"
+        "--model",
+        type=Path,
+        required=True,
+        help="Snapshot path, or cache root for download",
     )
     args = parser.parse_args()
     if args.phase == "download":

@@ -60,7 +60,7 @@ def contract(engine):
     if isinstance(launch.get("profiler_config"), dict):
         launch["profiler_config"].pop("torch_profiler_dir", None)
     from pygit2 import Repository
-    tree = str(Repository(str(engine.engine_dir)).head.peel().tree.id)
+    tree = str(Repository(str(engine.engine_dir)).revparse_single("HEAD").tree.id)
     return dict(reference=engine.reference_pack_sha256, tree=tree, engine=engine.engine_kind,
                 launch=launch, gpu=engine.gpu_name, gain=engine.frozen_gain_pct,
                 environment=engine.frozen_environment)

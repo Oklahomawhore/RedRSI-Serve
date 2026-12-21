@@ -1,7 +1,5 @@
 # Install the vLLM wheel matching the target CUDA runtime.
 vllm==0.19.1
-openai==2.29.0
-httpx==0.28.1
-pygit2>=1.17,<2
+-r requirements-control.txt
 nvidia-ml-py>=12
 huggingface-hub>=0.34

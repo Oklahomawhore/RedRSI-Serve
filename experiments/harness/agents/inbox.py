@@ -25,7 +25,10 @@ def export_sources(engine_dir, revision, target):
             path = dest / obj.name
             if obj.filemode == pygit2.GIT_FILEMODE_TREE:
                 copy_tree(obj, path)
-            elif obj.filemode in (pygit2.GIT_FILEMODE_BLOB, pygit2.GIT_FILEMODE_BLOB_EXECUTABLE):
+            elif obj.filemode in (
+                pygit2.GIT_FILEMODE_BLOB,
+                pygit2.GIT_FILEMODE_BLOB_EXECUTABLE,
+            ):
                 if path.suffix in (".py", ".cpp", ".cuh", ".cu", ".h"):
                     dest.mkdir(parents=True, exist_ok=True)
                     path.write_bytes(obj.data)
@@ -57,7 +60,10 @@ class Inbox:
 
     def event(self, actor, kind, rid=""):
         with self.lock, (self.folder / "events.jsonl").open("a", encoding="utf8") as f:
-            print(json.dumps(dict(ts=time.time(), actor=actor, event=kind, id=rid)), file=f)
+            print(
+                json.dumps(dict(ts=time.time(), actor=actor, event=kind, id=rid)),
+                file=f,
+            )
 
     def budget_ended(self):
         try:

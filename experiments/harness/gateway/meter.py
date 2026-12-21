@@ -209,7 +209,10 @@ class Meter:
             raise
 
     def _close(self, reason):
-        if not self.reason or self.reason in ("budget_exhausted", "insufficient_for_next_request"):
+        if not self.reason or self.reason in (
+            "budget_exhausted",
+            "insufficient_for_next_request",
+        ):
             self.reason = reason
         self.stop.set()
         self.condition.notify_all()
@@ -243,7 +246,13 @@ class Meter:
             self.held += cap
             self.high_water = max(self.high_water, self.held + self.spent)
             self._record(
-                dict(event="reserved", ticket=ticket, output_limit=cap, role=role, retry=retry)
+                dict(
+                    event="reserved",
+                    ticket=ticket,
+                    output_limit=cap,
+                    role=role,
+                    retry=retry,
+                )
             )
             return ticket, cap
 

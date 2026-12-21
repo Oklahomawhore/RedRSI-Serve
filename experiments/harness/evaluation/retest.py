@@ -14,6 +14,8 @@ from redrsi_serve.baseline_pack import check_launch, measured
 from redrsi_serve.engine import ResidentSGLangEngine
 from redrsi_serve.measurement import require_complete_measurement
 
+from ..diagnostics import add_log_context
+
 
 def _iqr(vals: List[float]) -> float:
     if len(vals) < 2:
@@ -163,6 +165,9 @@ def evaluate_candidate(
             out["holdout_errors"] = int(bw_res.get("errors", 0)) + int(mix_res.get("errors", 0))
         out["engine_head"] = check_revision()
         return out
+    except Exception as exc:
+        add_log_context(exc, out_dir)
+        raise
     finally:
         eng.stop_server()
 
@@ -207,7 +212,10 @@ def retest(batch, model_dir, arms, repeats=5):
         eng_dir = arm_dir / "engine"
         commit = b.get("current_commit") or b.get("base_commit")
         acc_launch = _git_show_json(
-            eng_dir, commit, "orsi_accepted_launch.json", b.get("current_launch") or base_launch
+            eng_dir,
+            commit,
+            "orsi_accepted_launch.json",
+            b.get("current_launch") or base_launch,
         )
         acc_stage = _git_show_json(eng_dir, commit, "orsi_accepted_stage_overrides.json", {}) or {}
         rows.append(

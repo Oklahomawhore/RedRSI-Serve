@@ -68,5 +68,8 @@ def observe(meter, ticket, response, body, provider):
             blank=not (msg.get("content") or "").strip() and not calls,
             dsml="DSML" in (msg.get("content") or ""),
         )
-        with meter.condition, (meter.folder / "api.jsonl").open("a", encoding="utf8") as f:
+        with (
+            meter.condition,
+            (meter.folder / "api.jsonl").open("a", encoding="utf8") as f,
+        ):
             print(json.dumps(row), file=f)
