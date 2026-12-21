@@ -2,6 +2,12 @@
 
 从 [api.py](api.py) 的 `Experiment` 开始读。它只负责阶段顺序、输入和产物。CLI 和 [Colab](../../notebooks/harness_l4.ipynb) 都调用这组函数。新实验建立独立目录，保留上一批的代码、冻结基线和记录。
 
+## 小额真实 API 验证
+
+[DeepSeek CPU Notebook](../../notebooks/deepseek_cpu.ipynb) 使用 Colab 机密 `DEEPSEEK_API_KEY` 和临时随机标记。每次完整执行最多发出 5 次付费模型请求。R0 解析原生提案，官方 FreeHand 用 Bash 读取临时文件，Swarm 将读取结果交给审核角色。脚本按实际 usage 结算。实测代码位于 [checks/live_api.py](checks/live_api.py)。
+
+仅在需要真实服务验证时运行。此步骤不加载引擎或权重，也不替代 L4 预跑。首次授权超时且尚未发起请求时可重跑第二单元。如果已经产生记录，先用第三单元保存归档。每次独立实测使用新工作目录。
+
 ## 如何运行
 
 准备一张独占的 NVIDIA L4、Linux、Python 3.11 及以上版本、Git 和匹配本机 CUDA 的 vLLM 0.19.1。实验需要独立可丢弃的运行环境。宿主须有权限为每个 FreeHand 会话分配临时 UID。不要在共享生产机上以 root 运行模型生成的代码。运行目录不要放在源码树里。一个控制器进程同时只运行一组，避免环境和 GPU 冲突。
