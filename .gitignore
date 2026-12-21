@@ -22,3 +22,34 @@ runs/
 .redrsi_jit_cache/
 .open_rsi_jit_cache/
 .DS_Store
+
+# Workstation state and local configuration
+/.venv/
+/.workbuddy/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+.env.*
+!.env.example
+/agent-ssh-cli-*.lock
+/experiments/allspark_lab/settings.json
+
+# Generated reports, logs and legacy notebook exports
+/step0-*.log
+/Allspark_DeepSeek_Search.zip
+/RedRSI_L4_*_Report.html
+/RedRSI_L4_*.ipynb
+/RedRSI_Qwen_L4_Colab.ipynb
+/Colab_Qwen35_4B_W8A8_L4_*.ipynb
+/docs/RSI_AGENT_TEAM_GUIDE.html
+/experiments/allspark_search/history.json
+
+# Private experiment records and generated evaluation data
+/artifacts/
+/outputs/
+**/history/*.jsonl.gz
+**/budget_events.jsonl
+**/conversations.zip
+**/conversations.sha256
+**/baseline_pack.json
+**/reference_pack.json
