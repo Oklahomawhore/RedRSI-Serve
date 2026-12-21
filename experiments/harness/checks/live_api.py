@@ -38,13 +38,13 @@ def native(endpoint, folder, marker):
         api_base=endpoint["OPENAI_BASE_URL"], api_key=endpoint["OPENAI_API_KEY"], model=MODEL
     )
     obj, _, _ = client.chat_json_with_stats(
-        "Return just a JSON object with a single string field named receipt.",
-        f"Copy this code exactly into receipt: {marker}",
+        "Return just a JSON object with action set to finish and summary set to the supplied code.",
+        f"Copy this code exactly into summary: {marker}",
         max_tokens=1024,
         agent_id="native_smoke",
         reasoning_effort="high",
     )
-    if obj != {"receipt": marker}:
+    if obj != {"action": "finish", "summary": marker}:
         raise ValueError("Native receipt mismatch")
 
 
@@ -130,7 +130,7 @@ def swarm(endpoint, folder, marker):
 def run(key, root, providers=("r0", "freehand", "swarm")):
     if not key:
         raise ValueError("DeepSeek credential required")
-    tasks = {"r0": (native, 2), "freehand": (freehand, 3), "swarm": (swarm, 2)}
+    tasks = {"r0": (native, 1), "freehand": (freehand, 2), "swarm": (swarm, 2)}
     service = dict(
         OPENAI_MODEL=MODEL, OPENAI_API_KEY=key, OPENAI_BASE_URL="https://api.deepseek.com"
     )
